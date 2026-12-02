@@ -33,7 +33,7 @@ function vault(files) {
   return root
 }
 
-test("collect copies only blog notes and their assets, unlinking private notes", () => {
+test("collect publishes only blog notes at the root with their assets, unlinking private notes", () => {
   const root = vault({
     "A/Post.md": [
       "---\ntags: [blog]\naliases:\n  - blog\n---",
@@ -54,26 +54,36 @@ test("collect copies only blog notes and their assets, unlinking private notes",
   const out = path.join(root, "out")
   collect(root, out)
 
-  const post = fs.readFileSync(path.join(out, "A/Post.md"), "utf8")
+  const post = fs.readFileSync(path.join(out, "Post.md"), "utf8")
   assert.match(post, /tags: \[\]\naliases:\n  - blog\n/)
+  assert.match(post, /see \[\[Other\|Other\]\] and \[\[Other#H\|o\]\] and secret and Private\n/)
   assert.match(
     post,
-    /see \[\[B\/Deep\/Other\|Other\]\] and \[\[B\/Deep\/Other#H\|o\]\] and secret and Private\n/,
-  )
-  assert.match(
-    post,
-    /^!\[\[Assets\/pic\.png\|300\]\]!\[\]\(\.\.\/Assets\/md%20x\.png\)!\[\]\(Private\.md\)/m,
+    /^!\[\[Assets\/pic\.png\|300\]\]!\[\]\(Assets\/md%20x\.png\)!\[\]\(Private\.md\)/m,
   )
   assert.ok(!/dataview|#blog|\r/.test(post))
   assert.match(post, /`\[\[Private\]\]`/)
 
-  assert.ok(fs.existsSync(path.join(out, "B/Deep/Other.md")))
-  assert.ok(!fs.existsSync(path.join(out, "B/Private.md")))
+  assert.match(
+    fs.readFileSync(path.join(out, "Other.md"), "utf8"),
+    /^---\naliases: \["B\/Deep\/Other"\]\n/,
+  )
+  assert.ok(!fs.existsSync(path.join(out, "A/Post.md")) && !fs.existsSync(path.join(out, "B")))
+  assert.ok(!fs.existsSync(path.join(out, "Private.md")))
   assert.ok(!fs.existsSync(path.join(out, "Templates")))
   for (const f of ["Assets/pic.png", "Assets/md x.png", "A/100%.pdf"])
     assert.ok(fs.existsSync(path.join(out, f)), f)
   assert.ok(!fs.existsSync(path.join(out, "Assets/unused.png")))
   assert.match(fs.readFileSync(path.join(out, "index.md"), "utf8"), /^---\ntitle: /)
+})
+
+test("posts that would publish under the same name are refused", () => {
+  const root = vault({ "A/Post.md": "#blog a", "B/Post.md": "#blog b" })
+  assert.throws(
+    () => collect(root, path.join(root, "out")),
+    /two blog posts would publish as Post\.md/,
+  )
+  assert.throws(() => collect(vault({ "A/index.md": "#blog a" }), "/nonexistent"), /index\.md/)
 })
 
 test("exact paths win over the attachments folder", () => {

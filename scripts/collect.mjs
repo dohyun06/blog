@@ -124,7 +124,7 @@ function safeDecode(s) {
   }
 }
 
-export function transform(text, { resolve, published, exists, noteDir }) {
+export function transform(text, { resolve, published, exists, noteDir, flat = (f) => f }) {
   const assets = new Set()
   const [fm, body] = splitFrontmatter(text)
 
@@ -137,16 +137,19 @@ export function transform(text, { resolve, published, exists, noteDir }) {
         if (isAsset) assets.add(file)
         if (!isAsset && !(file && published.has(file)))
           return bang ? "" : (alias ?? path.posix.basename(target.trim()))
-        // full vault path, because Quartz cannot resolve Obsidian's partial paths
+        // full output path, because Quartz cannot resolve Obsidian's partial paths
         const label = alias ?? (bang ? undefined : path.posix.basename(target.trim()))
-        return `${bang}[[${noteKey(file)}${heading}${label === undefined ? "" : "|" + label}]]`
+        return `${bang}[[${noteKey(isAsset ? file : flat(file))}${heading}${label === undefined ? "" : "|" + label}]]`
       })
       .replace(MD_LINK, (all, src) => {
         if (/^[a-z]+:/i.test(src)) return all
         const decoded = safeDecode(src)
         const file = [path.posix.join(noteDir, decoded), decoded].find((f) => exists.has(f))
-        if (file && !file.endsWith(".md")) assets.add(file)
-        return all
+        if (!file || (file.endsWith(".md") && !published.has(file))) return all
+        if (!file.endsWith(".md")) assets.add(file)
+        // posts move to the root, so relative links are rewritten from there
+        const to = file.endsWith(".md") ? flat(file) : file
+        return all.replace(src, to.split("/").map(encodeURIComponent).join("/"))
       })
       .replace(INLINE_BLOG_TAG, "$1")
 
@@ -184,6 +187,15 @@ export function addDates(text, { created, modified }) {
     : `---\n${lines.join("\n")}\n---\n${body}`
 }
 
+// keeps the old folder URL working as a redirect, unless the note sets its own aliases
+export function addAlias(text, alias) {
+  const [fm, body] = splitFrontmatter(text)
+  const data = frontmatterData(fm)
+  if ("aliases" in data || "alias" in data) return text
+  const line = `aliases: [${JSON.stringify(alias)}]`
+  return fm ? fm.replace(/^---\n/, `---\n${line}\n`) + body : `---\n${line}\n---\n${body}`
+}
+
 // the home page lists posts itself (quartz/components/PostList.tsx), so the index only carries its title
 const INDEX_PAGE = "---\ntitle: 글\n---\n"
 
@@ -194,18 +206,36 @@ export function collect(vault, out, { dryRun = false } = {}) {
   // an empty vault means a broken clone; zero tagged notes is a valid state that must unpublish everything
   if (!files.some((f) => f.endsWith(".md"))) throw new Error(`no notes found in ${vault}`)
 
+  // posts are published at the root, so their URLs never show the vault's folders
+  const flatNames = new Map(notes.map((n) => [n, path.posix.basename(n)]))
+  const owner = new Map([["index.md", "the home page"]])
+  for (const [note, name] of flatNames) {
+    if (note === "index.md") continue
+    if (owner.has(name))
+      throw new Error(`two blog posts would publish as ${name}: ${owner.get(name)}, ${note}`)
+    owner.set(name, note)
+  }
+  const flat = (f) => flatNames.get(f) ?? f
+
   const published = new Set(notes)
   const exists = new Set(files)
   const assets = new Set()
   const outputs = notes.map((note) => {
     const src = read(path.join(vault, note))
-    const r = transform(src, { resolve, published, exists, noteDir: path.posix.dirname(note) })
+    const r = transform(src, {
+      resolve,
+      published,
+      exists,
+      noteDir: path.posix.dirname(note),
+      flat,
+    })
     r.assets.forEach((a) => assets.add(a))
-    return [note, addDates(r.text, gitDates(vault, note))]
+    const text = addDates(r.text, gitDates(vault, note))
+    return [note, flat(note) === note ? text : addAlias(text, noteKey(note))]
   })
 
   if (dryRun) {
-    console.log(`notes (${notes.length}):\n  ${notes.join("\n  ")}`)
+    console.log(`notes (${notes.length}):\n  ${notes.map((n) => `${n} → ${flat(n)}`).join("\n  ")}`)
     console.log(`assets (${assets.size}):\n  ${[...assets].join("\n  ")}`)
     return
   }
@@ -213,7 +243,7 @@ export function collect(vault, out, { dryRun = false } = {}) {
   fs.rmSync(out, { recursive: true, force: true })
   fs.mkdirSync(out, { recursive: true })
   const write = (rel, data) => {
-    const dest = path.join(out, rel)
+    const dest = path.join(out, data === undefined ? rel : flat(rel))
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     data === undefined ? fs.copyFileSync(path.join(vault, rel), dest) : fs.writeFileSync(dest, data)
     const st = fs.statSync(path.join(vault, rel))
