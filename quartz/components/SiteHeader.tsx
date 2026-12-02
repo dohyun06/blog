@@ -9,8 +9,7 @@ const SiteHeader: QuartzComponent = ({ fileData, cfg }: QuartzComponentProps) =>
     <div class="site-header">
       <a class="brand" href={`${root}/`}>
         <span class="ring" aria-hidden="true" />
-        <strong>김도현</strong>
-        <span class="sub">블로그</span>
+        <strong>블로그</strong>
       </a>
       <nav>
         <a href={`${root}/`} aria-current={onTags ? undefined : "page"}>
