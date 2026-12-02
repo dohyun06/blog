@@ -56,15 +56,22 @@ test("collect copies only blog notes and their assets, unlinking private notes",
 
   const post = fs.readFileSync(path.join(out, "A/Post.md"), "utf8")
   assert.match(post, /tags: \[\]\naliases:\n  - blog\n/)
-  assert.match(post, /see \[\[B\/Deep\/Other\|Other\]\] and \[\[B\/Deep\/Other#H\|o\]\] and secret and Private\n/)
-  assert.match(post, /^!\[\[Assets\/pic\.png\|300\]\]!\[\]\(\.\.\/Assets\/md%20x\.png\)!\[\]\(Private\.md\)/m)
+  assert.match(
+    post,
+    /see \[\[B\/Deep\/Other\|Other\]\] and \[\[B\/Deep\/Other#H\|o\]\] and secret and Private\n/,
+  )
+  assert.match(
+    post,
+    /^!\[\[Assets\/pic\.png\|300\]\]!\[\]\(\.\.\/Assets\/md%20x\.png\)!\[\]\(Private\.md\)/m,
+  )
   assert.ok(!/dataview|#blog|\r/.test(post))
   assert.match(post, /`\[\[Private\]\]`/)
 
   assert.ok(fs.existsSync(path.join(out, "B/Deep/Other.md")))
   assert.ok(!fs.existsSync(path.join(out, "B/Private.md")))
   assert.ok(!fs.existsSync(path.join(out, "Templates")))
-  for (const f of ["Assets/pic.png", "Assets/md x.png", "A/100%.pdf"]) assert.ok(fs.existsSync(path.join(out, f)), f)
+  for (const f of ["Assets/pic.png", "Assets/md x.png", "A/100%.pdf"])
+    assert.ok(fs.existsSync(path.join(out, f)), f)
   assert.ok(!fs.existsSync(path.join(out, "Assets/unused.png")))
   assert.match(fs.readFileSync(path.join(out, "index.md"), "utf8"), /^---\ntitle: /)
 })
@@ -94,7 +101,10 @@ test("zero tagged notes unpublishes everything, but an empty vault is refused", 
 test("addDates fills only missing date keys", () => {
   const d = { created: "2026-01-01", modified: "2026-02-02" }
   assert.equal(addDates("body", d), "---\ncreated: 2026-01-01\nmodified: 2026-02-02\n---\nbody")
-  assert.equal(addDates("---\ncreated: 2025-05-05\nupdated: x\n---\nb", d), "---\ncreated: 2025-05-05\nupdated: x\n---\nb")
+  assert.equal(
+    addDates("---\ncreated: 2025-05-05\nupdated: x\n---\nb", d),
+    "---\ncreated: 2025-05-05\nupdated: x\n---\nb",
+  )
   assert.equal(addDates("---\ntags: [a]\n---\nb", {}), "---\ntags: [a]\n---\nb")
   assert.ok(!addDates('---\n"created": 2020-01-01\n---\nb', d).includes("created: 2026"))
 })
@@ -103,7 +113,15 @@ test("collect takes dates from the first and last commit", () => {
   const root = vault({ "Post.md": "#blog v1" })
   const git = (args, date) =>
     execFileSync("git", ["-C", root, ...args], {
-      env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" },
+      env: {
+        ...process.env,
+        GIT_AUTHOR_DATE: date,
+        GIT_COMMITTER_DATE: date,
+        GIT_AUTHOR_NAME: "t",
+        GIT_AUTHOR_EMAIL: "t@t",
+        GIT_COMMITTER_NAME: "t",
+        GIT_COMMITTER_EMAIL: "t@t",
+      },
     })
   git(["init", "-q"])
   git(["add", "."])
@@ -113,5 +131,8 @@ test("collect takes dates from the first and last commit", () => {
   const out = path.join(root, "out")
   collect(root, out)
   const post = fs.readFileSync(path.join(out, "Post.md"), "utf8")
-  assert.match(post, /^---\ncreated: 2026-01-01T00:00:00\+09:00\nmodified: 2026-03-03T00:00:00\+09:00\n---\n/)
+  assert.match(
+    post,
+    /^---\ncreated: 2026-01-01T00:00:00\+09:00\nmodified: 2026-03-03T00:00:00\+09:00\n---\n/,
+  )
 })

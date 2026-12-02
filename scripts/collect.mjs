@@ -10,7 +10,8 @@ import { EXIT, visit } from "unist-util-visit"
 const EXCLUDED_DIRS = new Set(["Templates", "Excalidraw"])
 const ATTACHMENT_DIR = "Assets"
 // rewriting only: fenced blocks and inline code spans. Publishing decisions use the Markdown parser instead.
-const CODE = /^[ \t]*(`{3,}|~{3,}).*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|$(?![\s\S]))|(`+)[^\n]*?[^`\n]\2(?!`)/gm
+const CODE =
+  /^[ \t]*(`{3,}|~{3,}).*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|$(?![\s\S]))|(`+)[^\n]*?[^`\n]\2(?!`)/gm
 const DATAVIEW = /^[ \t]*(`{3,}|~{3,})[ \t]*dataview(js)?\b/i
 const WIKILINK = /(!?)\[\[([^\]|#]*)(#[^\]|]*)?(?:\|([^\]]*))?\]\]/g
 const MD_LINK = /!?\[[^\]]*\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g
@@ -20,7 +21,12 @@ const HAS_INLINE_BLOG_TAG = new RegExp(INLINE_BLOG_TAG.source, "iu")
 
 const markdown = unified().use(remarkParse)
 
-const isBlogTag = (t) => /^#?blog(\/|$)/i.test(String(t).trim().replace(/^["']|["']$/g, ""))
+const isBlogTag = (t) =>
+  /^#?blog(\/|$)/i.test(
+    String(t)
+      .trim()
+      .replace(/^["']|["']$/g, ""),
+  )
 const read = (file) => fs.readFileSync(file, "utf8").replace(/\r\n?/g, "\n")
 const noteKey = (f) => (f.endsWith(".md") ? f.slice(0, -3) : f)
 
@@ -53,7 +59,7 @@ export function isBlog(text) {
   // text nodes only, so tags inside any code (fenced, indented, inline, nested in quotes or lists) never count
   let found = false
   visit(markdown.parse(body), "text", (node) => {
-    if (HAS_INLINE_BLOG_TAG.test(node.value)) return (found = true), EXIT
+    if (HAS_INLINE_BLOG_TAG.test(node.value)) return ((found = true), EXIT)
   })
   return found
 }
@@ -61,13 +67,29 @@ export function isBlog(text) {
 // removes blog entries from the tags property only, leaving other YAML untouched
 function stripFrontmatterTags(fm) {
   return fm
-    .replace(/^(tags?:[ \t]*\n)((?:[ \t]*-.*\n)*)/m, (_, head, items) =>
-      head + items.split("\n").filter((l) => !isBlogTag(l.replace(/^[ \t]*-/, ""))).join("\n"),
+    .replace(
+      /^(tags?:[ \t]*\n)((?:[ \t]*-.*\n)*)/m,
+      (_, head, items) =>
+        head +
+        items
+          .split("\n")
+          .filter((l) => !isBlogTag(l.replace(/^[ \t]*-/, "")))
+          .join("\n"),
     )
-    .replace(/^(tags?:[ \t]*\[)(.*)\]/m, (_, head, items) =>
-      head + items.split(",").filter((t) => !isBlogTag(t)).join(",").trim() + "]",
+    .replace(
+      /^(tags?:[ \t]*\[)(.*)\]/m,
+      (_, head, items) =>
+        head +
+        items
+          .split(",")
+          .filter((t) => !isBlogTag(t))
+          .join(",")
+          .trim() +
+        "]",
     )
-    .replace(/^(tags?:)[ \t]+\S.*$/m, (line, head) => (isBlogTag(line.slice(head.length)) ? head : line))
+    .replace(/^(tags?:)[ \t]+\S.*$/m, (line, head) =>
+      isBlogTag(line.slice(head.length)) ? head : line,
+    )
 }
 
 export function listFiles(root, dir = "") {
@@ -87,7 +109,10 @@ export function makeResolver(files) {
     const exact = files.find((f) => noteKey(f) === t)
     if (exact) return exact
     const hits = files.filter((f) => noteKey(f).endsWith("/" + t))
-    return hits.find((f) => f.startsWith(ATTACHMENT_DIR + "/")) ?? hits.sort((a, b) => a.length - b.length)[0]
+    return (
+      hits.find((f) => f.startsWith(ATTACHMENT_DIR + "/")) ??
+      hits.sort((a, b) => a.length - b.length)[0]
+    )
   }
 }
 
@@ -110,7 +135,8 @@ export function transform(text, { resolve, published, exists, noteDir }) {
         const file = resolve(target, noteDir)
         const isAsset = file && !file.endsWith(".md")
         if (isAsset) assets.add(file)
-        if (!isAsset && !(file && published.has(file))) return bang ? "" : (alias ?? path.posix.basename(target.trim()))
+        if (!isAsset && !(file && published.has(file)))
+          return bang ? "" : (alias ?? path.posix.basename(target.trim()))
         // full vault path, because Quartz cannot resolve Obsidian's partial paths
         const label = alias ?? (bang ? undefined : path.posix.basename(target.trim()))
         return `${bang}[[${noteKey(file)}${heading}${label === undefined ? "" : "|" + label}]]`
@@ -148,10 +174,14 @@ export function addDates(text, { created, modified }) {
   const has = (keys) => keys.some((k) => k in data)
   const lines = [
     created && !has(["created", "date"]) && `created: ${created}`,
-    modified && !has(["modified", "lastmod", "updated", "last-modified"]) && `modified: ${modified}`,
+    modified &&
+      !has(["modified", "lastmod", "updated", "last-modified"]) &&
+      `modified: ${modified}`,
   ].filter(Boolean)
   if (lines.length === 0) return text
-  return fm ? fm.replace(/^---\n/, `---\n${lines.join("\n")}\n`) + body : `---\n${lines.join("\n")}\n---\n${body}`
+  return fm
+    ? fm.replace(/^---\n/, `---\n${lines.join("\n")}\n`) + body
+    : `---\n${lines.join("\n")}\n---\n${body}`
 }
 
 // the home page lists posts itself (quartz/components/PostList.tsx), so the index only carries its title
