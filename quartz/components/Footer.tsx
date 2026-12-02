@@ -15,7 +15,10 @@ export default ((opts?: Options) => {
         <ul>
           {Object.entries(links).map(([text, link]) => (
             <li>
-              <a href={link}>{text}</a>
+              {/* none of these are Quartz pages (RSS, other sites), so skip the SPA router */}
+              <a href={link} data-router-ignore>
+                {text}
+              </a>
             </li>
           ))}
         </ul>

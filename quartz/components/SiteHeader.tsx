@@ -18,7 +18,10 @@ const SiteHeader: QuartzComponent = ({ fileData, cfg }: QuartzComponentProps) =>
         <a href={`${root}/tags`} aria-current={onTags ? "page" : undefined}>
           태그
         </a>
-        <a href="/">포트폴리오</a>
+        {/* the portfolio is a separate app, so the SPA router must not swap it in */}
+        <a href="/" data-router-ignore>
+          포트폴리오
+        </a>
       </nav>
     </div>
   )
