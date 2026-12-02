@@ -569,7 +569,7 @@ body {
   & > h1,
   & h1 {
     margin: 48px 0 16px;
-    font-size: 1.625rem;
+    font-size: 1.75rem;
     line-height: 1.35;
   }
   & h2 {
@@ -580,6 +580,10 @@ body {
   & h3 {
     margin: 24px 0 8px;
     font-size: 1.125rem;
+  }
+  // never smaller than body text
+  & h4 {
+    font-size: 1.0625rem;
   }
 
   & ul > li::marker {
@@ -720,7 +724,14 @@ figure[data-rehype-pretty-code-figure] {
   & .callout-title {
     gap: 8px;
     padding: 16px 0;
-    color: var(--color);
+    // line colours are too light on their own 6% tint; night mode reads fine as is
+    color: color-mix(in srgb, var(--color) 60%, black);
+    & .callout-title-inner > p {
+      color: inherit;
+    }
+    & .callout-icon {
+      background-color: currentColor;
+    }
     font-weight: 700;
   }
   & .callout-content > :last-child {
@@ -760,6 +771,9 @@ figure[data-rehype-pretty-code-figure] {
   &[data-callout="quote"] {
     --color: var(--darkgray);
   }
+}
+:root[saved-theme="dark"] .page article .callout .callout-title {
+  color: var(--color);
 }
 
 // ---------- tag index ----------
