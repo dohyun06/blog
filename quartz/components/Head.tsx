@@ -91,8 +91,7 @@ export default (() => {
           </>
         )}
 
-        {/* The portfolio at the site root serves the shared favicon. */}
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
         <meta name="description" content={description} />
         <meta name="generator" content="Quartz" />
 
