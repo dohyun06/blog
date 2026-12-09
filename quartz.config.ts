@@ -21,33 +21,33 @@ const config: QuartzConfig = {
       fontOrigin: "local",
       cdnCaching: true,
       typography: {
-        // Pretendard is loaded in custom.scss, same as the portfolio
-        header: "Pretendard",
-        body: "Pretendard",
+        // Pretendard is loaded in Head.tsx, same as the portfolio
+        header: "Pretendard Variable",
+        body: "Pretendard Variable",
         code: "JetBrains Mono",
       },
+      // the portfolio's tokens (Portfolio .impeccable/mocks/clean/c.html): bg, border, subtle, muted, text, accent
       colors: {
         lightMode: {
           light: "#ffffff",
-          lightgray: "#e5e7eb",
-          gray: "#6b7280",
-          darkgray: "#4b5563",
-          dark: "#111827",
-          secondary: "#0052a4",
-          tertiary: "#003f80",
-          highlight: "rgba(0, 82, 164, 0.07)",
+          lightgray: "#e7e5e4",
+          gray: "#737379",
+          darkgray: "#63636b",
+          dark: "#18181b",
+          secondary: "#2f45ff",
+          tertiary: "#2839e0",
+          highlight: "rgba(47, 69, 255, 0.06)",
           textHighlight: "#fff23688",
         },
-        // the portfolio's night route palette (../Portfolio/DESIGN.md, Night Route)
         darkMode: {
-          light: "#0d1424",
-          lightgray: "#253045",
-          gray: "#8a94a6",
-          darkgray: "#9ca6b5",
-          dark: "#e5e9f0",
-          secondary: "#4d90e0",
-          tertiary: "#7aaeec",
-          highlight: "rgba(77, 144, 224, 0.1)",
+          light: "#09090b",
+          lightgray: "#1f1f23",
+          gray: "#7c7c86",
+          darkgray: "#8b8b94",
+          dark: "#ededef",
+          secondary: "#8ea6ff",
+          tertiary: "#b4c3ff",
+          highlight: "rgba(142, 166, 255, 0.08)",
           textHighlight: "#b3aa0288",
         },
       },
@@ -61,7 +61,8 @@ const config: QuartzConfig = {
       }),
       Plugin.SyntaxHighlighting({
         theme: {
-          light: "github-light",
+          // high contrast: github-light's orange and red tokens fall under 4.5:1 on the code surface
+          light: "github-light-high-contrast",
           dark: "github-dark",
         },
         keepBackground: false,
