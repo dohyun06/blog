@@ -1,6 +1,6 @@
 # blog 설계
 
-Obsidian vault에서 `#blog` 태그가 붙은 노트만 골라 `https://dohyun06.com/blog/`에 정적 사이트로 게시한다.
+Obsidian vault에서 `#blog` 태그가 붙은 노트만 골라 `https://blog.dohyun06.com/`에 정적 사이트로 게시한다.
 
 ## 1. 전체 흐름
 
@@ -12,7 +12,7 @@ obsidian-git 자동 commit ──push──▶  dohyun06/Obsidian  ◀──pull
                                                                    ├─ quartz build : content/ → public/
                                                                    └─ rsync public/ → ~/blog/site
                                                                                          │
-                                                         Caddy (기존 infra) /blog/* ─ file_server
+                                                         Caddy (기존 infra) blog.dohyun06.com ─ file_server
 ```
 
 - 새로 띄우는 서버 프로세스는 없다. 기존 Caddy가 정적 파일을 서빙한다.
@@ -39,7 +39,7 @@ blog/
 
 | 항목 | 값 |
 | --- | --- |
-| `baseUrl` | `dohyun06.com/blog` |
+| `baseUrl` | `blog.dohyun06.com` |
 | `locale` | `ko-KR` |
 | `pageTitle` | 블로그 이름 |
 | `ignorePatterns` | 기본값 유지 (content/에 이미 걸러진 것만 들어온다) |
@@ -103,7 +103,7 @@ sudo loginctl enable-linger "$USER"      # 로그아웃 상태에서도 user tim
 
 1. GitHub `dohyun06/Obsidian`에 **read-only deploy key**를 등록한다.
 2. 위 명령을 실행한다. `rsync`와 `flock`(util-linux)이 서버에 있어야 한다.
-3. infra 저장소의 변경(`/blog` 라우팅, `../blog/site:/srv/blog:ro` 볼륨)을 push한다. GitHub Actions가 `docker compose up -d`로 caddy를 재생성한다.
+3. infra 저장소의 변경(`blog.dohyun06.com` 라우팅, `../blog/site:/srv/blog:ro` 볼륨)을 push한다. GitHub Actions가 `docker compose up -d`로 caddy를 재생성한다.
 
 ### 4.2. build.sh
 

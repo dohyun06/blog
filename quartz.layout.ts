@@ -10,9 +10,9 @@ export const sharedPageComponents: SharedLayout = {
   afterBody: [Component.ConditionalRender({ component: Component.PrevNext(), condition: notHome })],
   footer: Component.Footer({
     links: {
-      RSS: "/blog/index.xml",
+      RSS: "/index.xml",
       GitHub: "https://github.com/dohyun06",
-      포트폴리오: "/",
+      포트폴리오: "https://dohyun06.com/",
     },
   }),
 }

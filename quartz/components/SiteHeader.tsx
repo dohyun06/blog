@@ -19,7 +19,7 @@ const SiteHeader: QuartzComponent = ({ fileData, cfg }: QuartzComponentProps) =>
           태그
         </a>
         {/* the portfolio is a separate app, so the SPA router must not swap it in */}
-        <a href="/" data-router-ignore>
+        <a href="https://dohyun06.com/" data-router-ignore>
           포트폴리오
         </a>
       </nav>
