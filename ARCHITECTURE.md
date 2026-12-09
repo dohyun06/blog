@@ -1,6 +1,6 @@
 # blog 설계
 
-Obsidian vault에서 `#blog` 태그가 붙은 노트만 골라 `https://dohyun06.is-a.dev/blog/`에 정적 사이트로 게시한다.
+Obsidian vault에서 `#blog` 태그가 붙은 노트만 골라 `https://dohyun06.com/blog/`에 정적 사이트로 게시한다.
 
 ## 1. 전체 흐름
 
@@ -39,7 +39,7 @@ blog/
 
 | 항목 | 값 |
 | --- | --- |
-| `baseUrl` | `dohyun06.is-a.dev/blog` |
+| `baseUrl` | `dohyun06.com/blog` |
 | `locale` | `ko-KR` |
 | `pageTitle` | 블로그 이름 |
 | `ignorePatterns` | 기본값 유지 (content/에 이미 걸러진 것만 들어온다) |
