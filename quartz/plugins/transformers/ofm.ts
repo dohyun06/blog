@@ -341,6 +341,10 @@ export const ObsidianFlavoredMarkdown: QuartzTransformerPlugin<Partial<Options>>
                 if (/^[\/\d]+$/.test(tag)) {
                   return false
                 }
+                // a post's `blog` property is its only source of blog tags (scripts/collect.mjs)
+                if (file.data.frontmatter?.blog !== undefined) {
+                  return false
+                }
 
                 tag = slugTag(tag)
                 if (file.data.frontmatter) {

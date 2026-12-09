@@ -56,7 +56,7 @@ function frontmatterData(fm) {
 export function isBlog(text) {
   const [fm, body] = splitFrontmatter(text)
   const data = frontmatterData(fm)
-  if ("blog" in data) return true
+  if (blogOn(data)) return true
   if ([data.tags ?? []].flat().some(isBlogTag)) return true
   // text nodes only, so tags inside any code (fenced, indented, inline, nested in quotes or lists) never count
   let found = false
@@ -160,22 +160,29 @@ export function transform(text, { resolve, published, exists, noteDir, flat = (f
 }
 
 const dropKey = (fm, key) =>
-  fm.replace(new RegExp(`^${key}:.*\n(?:[ \t]*- .*\n|[ \t]+.*\n)*`, "m"), "")
-// a closing "# Tags" section that holds only tags, the vault's convention for a note's own tags
-const TAGS_SECTION =
-  /\n\s*(?:(?:\*{3,}|-{3,}|_{3,})[ \t]*\n\s*)?#{1,6}[ \t]+tags[ \t]*\n[\s#\p{L}\p{N}_/-]*$/iu
+  fm.replace(new RegExp(`^${key}:.*\n(?:[ \t]*- .*\n|[ \t]+.*\n|\n(?=[ \t]))*`, "m"), "")
+const TAG = String.raw`#[\p{L}\p{N}_/-]+`
+// a closing "# Tags" section whose lines hold nothing but tags, the vault's convention for a note's own tags
+const TAGS_SECTION = new RegExp(
+  String.raw`\n\s*?(?:^(?:\*{3,}|-{3,}|_{3,})[ \t]*\n\s*?)?^#{1,6}[ \t]+tags[ \t]*(?:\n[ \t]*(?:${TAG}(?:[ \t]+${TAG})*)?[ \t]*)*\s*(?![\s\S])`,
+  "imu",
+)
 
-// The `blog` property is the post's blog tags; the note's own tags (property or "# Tags" section) stay in the vault.
+const blogOn = (data) => "blog" in data && data.blog !== false
+
+// The `blog` property is the post's blog tags; the note's own tags (property, "# Tags" section, inline) stay in the vault.
 // Notes without the property keep their tags as before.
 export function applyBlogTags(text) {
   const [fm, body] = splitFrontmatter(text)
   const data = frontmatterData(fm)
-  if (!fm || !("blog" in data)) return text
+  if (!fm || !blogOn(data)) return text
   const tags = [data.blog ?? []]
     .flat()
+    .filter((t) => typeof t === "string" || typeof t === "number")
     .map((t) => String(t).trim().replace(/^#/, ""))
     .filter(Boolean)
-  const kept = ["blog", "tags", "tag"].reduce(dropKey, fm)
+  // `blog` stays in the output: Quartz's tag parser skips inline tags in posts that have it (ofm.ts)
+  const kept = ["tags", "tag"].reduce(dropKey, fm)
   return (
     kept.replace(/^---\n/, `---\ntags: ${JSON.stringify(tags)}\n`) +
     body.replace(TAGS_SECTION, "\n")

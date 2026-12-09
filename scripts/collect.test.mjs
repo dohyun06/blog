@@ -164,15 +164,30 @@ test("the blog property publishes a note and replaces its tags", () => {
     "#Develop/Web #Infoteam #공부",
     "",
   ].join("\n")
+  const out = (text) => applyBlogTags(text).replace(/\n---\n[\s\S]*$/, "")
   assert.ok(isBlog(note))
   assert.ok(isBlog("---\nblog:\n---\nno tags yet"))
+  // `blog` is kept so Quartz skips inline tags in the body
   assert.equal(
     applyBlogTags(note),
-    '---\ntags: ["Develop/Web","Infoteam"]\ncreated: 2026-10-01T13:51\n---\nbody #inline\n',
+    '---\ntags: ["Develop/Web","Infoteam"]\ncreated: 2026-10-01T13:51\nblog:\n  - Develop/Web\n  - "#Infoteam"\n---\nbody #inline\n',
   )
-  // a "# Tags" heading followed by prose is real content and stays
-  const prose = "---\nblog: [Life]\n---\n# Tags\nwhy I tag notes.\n"
-  assert.equal(applyBlogTags(prose), '---\ntags: ["Life"]\n---\n# Tags\nwhy I tag notes.\n')
+  // a "# Tags" heading followed by prose, more sections, or indented code is real content and stays
+  for (const body of [
+    "# Tags\nwhy I tag notes\n",
+    "intro\n\n## Tags\n태그를 정리하는 방법\n\n## Next\n나머지 본문 내용\n",
+    "intro\n\n    # tags\n    run_all\n",
+  ]) {
+    const text = `---\nblog: [a]\n---\n${body}`
+    assert.equal(applyBlogTags(text), `---\ntags: ["a"]\nblog: [a]\n---\n${body}`)
+  }
+  // false opts out; a blank line inside the property does not break the frontmatter
+  assert.ok(!isBlog("---\nblog: false\n---\nhi\n"))
+  assert.equal(applyBlogTags("---\nblog: false\n---\nhi\n"), "---\nblog: false\n---\nhi\n")
+  assert.equal(
+    out("---\ntitle: x\ntags:\n\n  - n\nblog: [a]\n---\nhi\n"),
+    '---\ntags: ["a"]\ntitle: x\nblog: [a]',
+  )
   // notes without the property are left alone
   const legacy = "---\ntags: [x]\n---\nhi\n# Tags\n#x\n"
   assert.equal(applyBlogTags(legacy), legacy)
