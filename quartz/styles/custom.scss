@@ -1129,9 +1129,6 @@ figure[data-rehype-pretty-code-figure] {
     background: none;
     font-weight: 400;
   }
-  & a {
-    transition: translate 600ms var(--ease);
-  }
   & span {
     color: var(--gray);
     font-size: 13px;

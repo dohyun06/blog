@@ -1,4 +1,4 @@
-// Portfolio pointer touches, fine pointers only: a spotlight in the hovered post row and a <=4px pull on prev/next links.
+// Portfolio pointer touch, fine pointers only: a spotlight in the hovered post row.
 // Listeners sit on document, so they survive SPA navigation without re-binding.
 if (
   !matchMedia("(prefers-reduced-motion: reduce)").matches &&
@@ -13,16 +13,5 @@ if (
       row.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`)
       row.style.setProperty("--my", `${(e.clientY - r.top).toFixed(0)}px`)
     }
-    const link = target.closest?.<HTMLElement>(".prev-next a")
-    if (link) {
-      const r = link.getBoundingClientRect()
-      const dx = (e.clientX - r.left) / r.width - 0.5
-      const dy = (e.clientY - r.top) / r.height - 0.5
-      link.style.translate = `${(dx * 8).toFixed(1)}px ${(dy * 8).toFixed(1)}px`
-    }
-  })
-  document.addEventListener("pointerout", (e) => {
-    const link = (e.target as Element).closest?.<HTMLElement>(".prev-next a")
-    if (link && !link.contains(e.relatedTarget as Node)) link.style.translate = ""
   })
 }
