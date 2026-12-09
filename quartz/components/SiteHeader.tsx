@@ -1,4 +1,6 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
+// @ts-ignore
+import pointerScript from "./scripts/pointer.inline"
 
 // brand and nav; the Search component sits next to it in the same <header>
 const SiteHeader: QuartzComponent = ({ fileData, cfg }: QuartzComponentProps) => {
@@ -26,5 +28,7 @@ const SiteHeader: QuartzComponent = ({ fileData, cfg }: QuartzComponentProps) =>
     </div>
   )
 }
+
+SiteHeader.afterDOMLoaded = pointerScript
 
 export default (() => SiteHeader) satisfies QuartzComponentConstructor
