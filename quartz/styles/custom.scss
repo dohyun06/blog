@@ -1,87 +1,160 @@
 @use "./base.scss";
 
-// Portfolio design system (../Portfolio/DESIGN.md): hairlines, ring stations, numbered line badges,
-// no cards or shadows. Quartz colour variables carry the tokens (quartz.config.ts).
-$content: 1120px;
-$rail: 190px;
-$read: 700px;
-$wide: "(min-width: 1024px)";
+// The portfolio's body language (Portfolio .impeccable/mocks/clean/c.html): 160px rail + 680px measure,
+// hairlines, accent gradients that fade to nothing, faint grain. Quartz colour variables carry the
+// colour tokens (quartz.config.ts); the rest live here.
+$frame: 1120px;
+$rail: 160px;
+$gap: 64px;
+$measure: 680px;
 $narrow: "(max-width: 1023px)";
+$phone: "(max-width: 520px)";
 
-@mixin ring($size, $color: var(--secondary)) {
-  content: "";
-  box-sizing: border-box;
-  width: $size;
-  height: $size;
-  border: 4px solid $color;
-  border-radius: 50%;
-  background: var(--light);
-}
-
-@mixin full-bleed-line($side) {
-  content: "";
-  position: absolute;
-  #{$side}: 0;
-  left: 50%;
-  width: 100vw;
-  height: 1px;
-  transform: translateX(-50%);
-  background: var(--lightgray);
+@mixin hairline {
+  background: linear-gradient(
+      90deg,
+      var(--secondary),
+      color-mix(in srgb, var(--secondary) 40%, var(--lightgray)) 38%,
+      var(--lightgray) 78%
+    )
+    top left / 100% 1px no-repeat;
 }
 
 :root {
-  --line-1: #0052a4;
-  --line-1-ink: #fff;
-  --code: #f6f7f9;
-  --danger: #d1323a;
+  --surface: #f5f5f4;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tint: rgb(47 69 255 / 0.045);
+  --spot: rgb(47 69 255 / 0.09);
+  --wash-a: rgb(47 69 255 / 0.07);
+  --wash-b: rgb(56 130 255 / 0.05);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --c-green: #15803d;
+  --c-amber: #b45309;
+  --c-red: #dc2626;
+  --c-violet: #7c3aed;
+  --c-cyan: #0e7490;
+  color-scheme: light;
 }
-// line 1 and danger red lift to stay readable on the night ground
 :root[saved-theme="dark"] {
-  --line-1: #4d90e0;
-  --line-1-ink: #0d1424;
-  --code: #151d2f;
-  --danger: #e5545b;
+  --surface: #111114;
+  --tint: rgb(142 166 255 / 0.05);
+  --spot: rgb(142 166 255 / 0.09);
+  --wash-a: rgb(124 156 255 / 0.1);
+  --wash-b: rgb(180 190 220 / 0.04);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --c-green: #4ade80;
+  --c-amber: #fbbf24;
+  --c-red: #f87171;
+  --c-violet: #a78bfa;
+  --c-cyan: #67e8f9;
+  color-scheme: dark;
 }
 
 body {
   color: var(--dark);
+  background-image: var(--grain);
+  font-size: 16px;
+  line-height: 1.7;
   word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss06";
+  transition:
+    background-color 300ms var(--ease),
+    color 300ms var(--ease);
+}
+::selection {
+  background: var(--secondary);
+  color: var(--light);
+}
+:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+strong,
+b {
+  font-weight: 600;
+  color: var(--dark);
+}
+a {
+  font-weight: 500;
+  transition: color 150ms var(--ease);
+}
+
+// remark-gfm marks the "Footnotes" heading sr-only, but Quartz ships no such class
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 // ---------- page grid ----------
 .page {
+  position: relative;
+  isolation: isolate;
   max-width: none;
+
+  // soft accent wash at the top of every page
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    top: 0;
+    left: 50%;
+    width: min(1100px, 100%);
+    height: 560px;
+    transform: translateX(-50%);
+    background:
+      radial-gradient(closest-side at 38% 30%, var(--wash-a), transparent),
+      radial-gradient(closest-side at 70% 48%, var(--wash-b), transparent);
+  }
 
   & > header {
     position: relative;
     box-sizing: border-box;
-    max-width: calc(#{$content} + 48px);
-    height: 72px;
+    max-width: calc(#{$frame} + 48px);
+    height: 56px;
     margin: 0 auto;
     padding: 0 24px;
     gap: 28px;
 
+    // full-bleed hairline under a framed bar
     &::after {
-      @include full-bleed-line(bottom);
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 100vw;
+      height: 1px;
+      transform: translateX(-50%);
+      background: var(--lightgray);
     }
   }
 
   & > #quartz-body {
     box-sizing: border-box;
-    max-width: calc(#{$content} + 48px);
+    max-width: calc(#{$frame} + 48px);
     margin: 0 auto;
     padding: 0 24px;
-    grid-template-columns: $rail minmax(0, $read);
+    grid-template-columns: $rail minmax(0, $measure);
     grid-template-rows: auto auto;
     grid-template-areas:
       "grid-sidebar-left grid-center"
       "grid-footer grid-footer";
-    column-gap: 110px;
+    column-gap: $gap;
     row-gap: 0;
 
-    // home, tag pages and posts without headings have no rail
-    &:has(> .sidebar.left:empty) {
-      grid-template-columns: minmax(0, 840px);
+    // home and single-tag pages use the full frame; the year sits in the rail inside the list
+    &:has(.post-list) {
+      grid-template-columns: minmax(0, calc(#{$rail} + #{$gap} + #{$measure}));
       grid-template-areas: "grid-center" "grid-footer";
       & > .sidebar.left {
         display: none;
@@ -103,7 +176,7 @@ body {
       max-height: 100vh;
       overflow-y: auto;
       scrollbar-width: none;
-      padding: 88px 0 32px;
+      padding: 72px 0 32px;
       align-self: start;
 
       &::-webkit-scrollbar {
@@ -112,13 +185,16 @@ body {
     }
 
     & .page-header {
-      margin: 80px 0 0;
+      margin: 72px 0 0;
     }
 
     @media all and ($narrow) {
-      padding: 0 16px;
+      padding: 0 20px;
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: "grid-center" "grid-footer";
+      &:has(.post-list) {
+        grid-template-columns: minmax(0, 1fr);
+      }
       & > .sidebar.left {
         display: none;
       }
@@ -134,192 +210,290 @@ body {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 28px;
-
-  & a {
-    color: var(--darkgray);
-    font-weight: 500;
-    font-size: 0.9375rem;
-    &:hover,
-    &[aria-current="page"] {
-      color: var(--dark);
-    }
-  }
+  gap: 24px;
+  min-width: 0;
 
   & .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 1.0625rem;
-    font-weight: 400;
     margin-right: auto;
+    color: var(--dark);
+    font-size: 15px;
+    letter-spacing: -0.02em;
     & strong {
-      color: var(--dark);
       font-weight: 700;
     }
-    & .ring::before {
-      @include ring(18px);
-      display: block;
+    & .ring {
+      display: none;
     }
   }
 
   & nav {
     display: flex;
-    gap: 28px;
+    gap: 24px;
+  }
+  & nav a {
+    position: relative;
+    color: var(--darkgray);
+    font-size: 14px;
+    font-weight: 500;
+    &:hover {
+      color: var(--secondary);
+    }
+    &[aria-current="page"] {
+      color: var(--dark);
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -4px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--secondary), transparent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 400ms var(--ease);
+    }
+    &[aria-current="page"]::after {
+      transform: none;
+    }
+  }
+}
+
+// search and theme toggle form the tools group, split off by a hairline like the portfolio bar
+.page > header .search {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding-left: 28px;
+  border-left: 1px solid var(--lightgray);
+
+  & > .search-button {
+    height: auto;
+    padding: 5px 10px;
+    gap: 8px;
+    border: 1px solid var(--lightgray);
+    border-radius: 8px;
+    background: none;
+    color: var(--darkgray);
+    font-size: 13px;
+    font-weight: 500;
+    transition:
+      border-color 150ms var(--ease),
+      color 150ms var(--ease);
+    & p {
+      margin: 0;
+      color: inherit;
+    }
+    & svg {
+      stroke: currentColor;
+    }
+    &:hover {
+      border-color: color-mix(in srgb, var(--secondary) 50%, var(--lightgray));
+      color: var(--dark);
+    }
   }
 }
 
 .page > header .darkmode {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border-radius: 9999px;
+  transition: background-color 150ms var(--ease);
   & svg {
     position: static;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     fill: none;
     stroke: var(--darkgray);
     stroke-width: 1.8;
     stroke-linecap: round;
-    transition: stroke 0.15s;
+    transition: stroke 150ms var(--ease);
   }
-  &:hover svg {
-    stroke: var(--secondary);
-  }
-}
-
-.page > header .search {
-  flex: 0 0 auto;
-  & > .search-button {
-    height: auto;
-    padding: 7px 12px;
-    gap: 8px;
-    border: 1px solid var(--lightgray);
-    border-radius: 8px;
-    background: none;
-    color: var(--darkgray);
-    font-size: 0.875rem;
-    & p {
-      margin: 0;
+  &:hover {
+    background: var(--surface);
+    & svg {
+      stroke: var(--dark);
     }
   }
 }
 
 @media all and ($narrow) {
   .page > header {
-    gap: 12px;
-    padding: 0 16px;
+    gap: 16px;
+    padding: 0 20px;
   }
   .site-header,
   .site-header nav {
+    gap: 16px;
+  }
+  .page > header .search {
+    padding-left: 16px;
+    & > .search-button p {
+      display: none;
+    }
+  }
+}
+@media all and ($phone) {
+  .page > header,
+  .page > header .search {
+    gap: 12px;
+  }
+  .site-header nav {
     gap: 14px;
   }
-  .page > header .search > .search-button p {
-    display: none;
+  .page > header .search {
+    padding-left: 12px;
+  }
+}
+
+// search overlay: one surface, hairline, the portfolio's soft shadow
+.search > .search-container {
+  background: color-mix(in srgb, var(--light) 55%, transparent);
+  & > .search-space {
+    max-width: 760px;
+    & > * {
+      border-radius: 12px;
+      box-shadow:
+        0 1px 2px rgb(0 0 0 / 0.06),
+        0 16px 40px -16px rgb(10 20 120 / 0.3);
+    }
+    & > input {
+      padding: 12px 16px;
+      font-size: 16px;
+      &:focus {
+        border-color: var(--secondary);
+      }
+    }
+    & > .search-layout {
+      overflow: hidden;
+      & > .results-container .result-card {
+        transition: background-color 150ms var(--ease);
+        &:hover,
+        &:focus,
+        &.focus {
+          background: var(--highlight);
+        }
+        & > h3 {
+          color: var(--dark);
+          font-size: 16px;
+          font-weight: 600;
+        }
+        & > ul > li > p {
+          background: none;
+          padding: 0;
+          color: var(--darkgray);
+          font-weight: 500;
+          &.match-tag {
+            color: var(--secondary);
+          }
+        }
+      }
+      & .highlight {
+        background: color-mix(in srgb, var(--secondary) 18%, transparent);
+        color: var(--dark);
+        border-radius: 3px;
+      }
+    }
   }
 }
 
 // ---------- footer ----------
 .page > #quartz-body footer {
   grid-area: grid-footer;
-  position: relative;
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 24px;
-  margin: 120px 0 0;
-  padding: 32px 0 48px;
+  margin: 96px 0 0;
+  padding: 24px 0 40px;
+  border-top: 1px solid var(--lightgray);
   opacity: 1;
-  font-size: 0.875rem;
+  font-size: 14px;
 
-  &::before {
-    @include full-bleed-line(top);
-  }
   & p {
     margin: 0;
-    color: var(--darkgray);
+    color: var(--gray);
   }
   & ul {
     margin: 0;
     gap: 24px;
   }
   & a {
-    color: var(--darkgray);
+    color: var(--gray);
     font-weight: 400;
+    &:hover {
+      color: var(--secondary);
+    }
   }
 }
 
 // ---------- titles and meta ----------
 .article-title {
-  margin: 16px 0 14px;
+  margin: 12px 0 12px;
   color: var(--dark);
-  font-size: 3rem;
+  font-size: 2.5rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.2;
+  text-wrap: balance;
   @media all and ($narrow) {
-    font-size: 2.25rem;
+    font-size: 2rem;
   }
 }
-// home and single-tag pages share the post list, so they share its smaller title
 .center:has(.post-list) .article-title {
   margin-top: 0;
-  font-size: 2rem;
+  font-size: 1.75rem;
   letter-spacing: -0.02em;
 }
 
 .post-meta {
   display: flex;
   gap: 20px;
-  margin: 0 0 44px;
-  color: var(--darkgray);
-  font-size: 0.875rem;
+  margin: 0 0 48px;
+  color: var(--gray);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
-// numbered line badge, same as the portfolio's skill hubs
+// the metro line numbers are gone from this design; tags read as plain "Develop / Web"
 .line-badge {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--line);
-  font-size: 0.8125rem;
-  font-weight: 800;
-  line-height: 1;
+  display: none;
 }
 
 .line-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
+  color: var(--gray);
+  font-size: 13px;
   & li {
     margin: 0;
   }
+  & li + li::before {
+    content: "/";
+    margin: 0 6px;
+  }
   & a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--darkgray);
-    font-size: 0.875rem;
+    color: var(--gray);
     font-weight: 500;
     &:hover {
-      color: var(--dark);
+      color: var(--secondary);
     }
   }
 }
 
-// ---------- home ----------
+// ---------- home and single-tag pages ----------
 .post-list {
   & .tag-tabs {
     display: flex;
-    gap: 32px;
-    margin: 28px 0 56px;
+    gap: 24px;
+    margin: 24px 0 0;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
@@ -332,118 +506,160 @@ body {
     & a {
       position: relative;
       display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding-bottom: 16px;
+      align-items: baseline;
+      gap: 6px;
+      padding-bottom: 12px;
       white-space: nowrap;
       color: var(--darkgray);
+      font-size: 14px;
       font-weight: 500;
       &:hover {
-        color: var(--dark);
+        color: var(--secondary);
+      }
+      &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--secondary), transparent);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 400ms var(--ease);
       }
       &.active {
         color: var(--dark);
-        font-weight: 700;
+        font-weight: 600;
         &::after {
-          content: "";
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: -1px;
-          height: 4px;
-          background: var(--secondary);
+          transform: none;
         }
       }
     }
     & .count {
-      color: var(--darkgray);
-      font-size: 0.8125rem;
+      color: var(--gray);
+      font-size: 12px;
       font-weight: 400;
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  // year station, then one ring per post on a 5px route line
-  & .year h2 {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    margin: 0 0 48px;
-    color: var(--dark);
-    font-size: 1.625rem;
-    &::before {
-      @include ring(24px);
-      // a static ring paints under the absolutely positioned line, so lift it over
-      position: relative;
-      z-index: 1;
+  & .year {
+    display: grid;
+    grid-template-columns: $rail minmax(0, $measure);
+    column-gap: $gap;
+    padding-top: 48px;
+    @media all and ($narrow) {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 48px;
     }
-    &::after {
-      content: "";
-      position: absolute;
-      left: 9.5px;
-      top: 50%;
-      width: 5px;
-      height: calc(50% + 48px + 14.5px);
-      background: var(--secondary);
+  }
+
+  & .year h2 {
+    margin: 0;
+    padding-top: 14px;
+    color: var(--dark);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    @media all and ($narrow) {
+      margin-bottom: 12px;
+      padding-top: 0;
     }
   }
 
   & .year ol {
-    margin: 0 0 64px;
-    padding: 0 0 0 46px;
+    @include hairline;
+    margin: 0;
+    padding: 0;
     list-style: none;
   }
 
   & .year ol > li {
     position: relative;
-    margin: 0;
-    & + li {
-      margin-top: 48px;
-    }
+    margin: 0 -12px;
+    padding: 20px 12px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--tint), transparent 85%) left / 0% 100% no-repeat;
+    transition: background-size 450ms var(--ease);
+
+    // the hairline belongs to the list, not the row, so it stays put under the row's hover tint
     &::before {
-      @include ring(19px);
-      position: absolute;
-      left: -43.5px;
-      top: 5px;
-      z-index: 1;
-    }
-    &:not(:last-child)::after {
       content: "";
       position: absolute;
-      left: -36.5px;
-      top: 14.5px;
-      bottom: calc(-48px - 14.5px);
-      width: 5px;
-      background: var(--secondary);
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 1px;
+      background: var(--lightgray);
+    }
+    // pointer spotlight; --mx/--my come from pointer.inline.ts
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(
+        260px circle at var(--mx, 50%) var(--my, 50%),
+        var(--spot),
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 400ms var(--ease);
+    }
+    &:hover {
+      background-size: 100% 100%;
+    }
+    .spot &:hover::after {
+      opacity: 1;
     }
 
     & time {
-      color: var(--darkgray);
-      font-size: 0.875rem;
+      color: var(--gray);
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
     }
     & h3 {
-      margin: 8px 0;
-      font-size: 1.375rem;
+      margin: 2px 0 4px;
+      font-size: 18px;
+      font-weight: 600;
       line-height: 1.4;
+      letter-spacing: -0.02em;
+      transition: transform 300ms var(--ease);
       & a {
         color: var(--dark);
-        font-weight: 700;
+        font-weight: 600;
         background: none;
         padding: 0;
-        &:hover {
-          color: var(--secondary);
-        }
+        line-height: inherit;
+      }
+    }
+    &:hover h3 {
+      transform: translateX(2px);
+      & a {
+        color: var(--secondary);
       }
     }
     & p {
-      margin: 0 0 10px;
+      margin: 0 0 8px;
       color: var(--darkgray);
+      font-size: 15px;
       line-height: 1.65;
+    }
+    // subtle text steps up to muted over the tint + spotlight so it stays above 4.5:1
+    &:hover time,
+    &:hover .line-tags,
+    &:hover .line-tags a:not(:hover) {
+      color: var(--darkgray);
     }
   }
 }
 
-// ---------- contents rail (Quartz TOC restyled as the portfolio route rail) ----------
+// ---------- contents rail (Quartz TOC; the fill is sized by toc.inline.ts from the scroll position) ----------
 .sidebar .toc {
   overflow: visible;
   & .toc-header {
@@ -457,14 +673,13 @@ body {
   margin: 0;
   overflow: visible;
 
-  // one grey track and a blue fill, sized by toc.inline.ts from the scroll position
   &::before,
   &::after {
     content: "";
     position: absolute;
-    left: 9.5px;
-    top: 12px;
-    width: 5px;
+    left: 0;
+    top: 10px;
+    width: 1px;
   }
   &::before {
     height: var(--track, 0px);
@@ -472,13 +687,13 @@ body {
   }
   &::after {
     height: var(--fill, 0px);
-    background: var(--secondary);
+    background: linear-gradient(180deg, transparent, var(--secondary));
   }
 
   & > li {
     position: relative;
     margin: 0;
-    padding: 0 0 28px 38px;
+    padding: 0 0 10px 16px;
 
     &:last-child {
       padding-bottom: 0;
@@ -489,65 +704,52 @@ body {
       padding: 0;
       background: none;
       color: var(--darkgray);
-      font-size: 0.9375rem;
+      font-size: 13px;
       font-weight: 500;
-      line-height: 24px;
+      line-height: 20px;
       opacity: 1;
       &.in-view {
         opacity: 1;
       }
       &:hover {
+        color: var(--secondary);
+      }
+    }
+
+    // the last heading reached is where the reader is
+    &:has(> a.in-view):not(:has(~ li > a.in-view)) {
+      & > a {
         color: var(--dark);
+        font-weight: 600;
+      }
+      &::before {
+        content: "";
+        position: absolute;
+        left: -0.5px;
+        top: 0;
+        height: 20px;
+        width: 2px;
+        border-radius: 2px;
+        background: linear-gradient(180deg, var(--secondary), transparent);
       }
     }
   }
 
-  & > li.depth-0 {
-    &::before {
-      @include ring(24px, var(--lightgray));
-      position: absolute;
-      left: 0;
-      top: 0;
-      z-index: 1;
-    }
-    &:has(> a.in-view)::before {
-      border-color: var(--secondary);
-    }
-    // the last heading reached is where the reader is
-    &:has(> a.in-view):not(:has(~ li.depth-0 > a.in-view)) > a {
-      color: var(--dark);
-      font-weight: 700;
-    }
-    &:has(+ li:not(.depth-0)) {
-      padding-bottom: 14px;
-    }
+  & > li:has(+ li.depth-0) {
+    padding-bottom: 16px;
   }
-
-  & > li:not(.depth-0) {
-    padding-bottom: 10px;
-    & > a {
-      font-size: 0.8125rem;
-      font-weight: 400;
-      line-height: 20px;
-    }
-    // each level steps further in, so 2.3.1 reads as part of 2.3
-    &.depth-2 {
-      padding-left: 54px;
-    }
-    &.depth-3,
-    &.depth-4,
-    &.depth-5 {
-      padding-left: 70px;
-    }
-    &.depth-2 > a,
-    &.depth-3 > a,
-    &.depth-4 > a,
-    &.depth-5 > a {
-      font-size: 0.78125rem;
-    }
-    &:has(+ li.depth-0) {
-      padding-bottom: 28px;
-    }
+  & > li:not(.depth-0) > a {
+    font-size: 12.5px;
+    font-weight: 400;
+  }
+  & > li.depth-1 {
+    padding-left: 28px;
+  }
+  & > li.depth-2,
+  & > li.depth-3,
+  & > li.depth-4,
+  & > li.depth-5 {
+    padding-left: 40px;
   }
 }
 
@@ -555,7 +757,7 @@ body {
 .page article {
   color: var(--dark);
   font-size: 1.0625rem;
-  line-height: 1.8;
+  line-height: 1.7;
 
   & p,
   & li,
@@ -563,90 +765,138 @@ body {
     color: var(--dark);
   }
   & p {
-    margin: 0 0 16px;
+    margin: 0 0 1.1em;
+  }
+  & li {
+    margin: 0.25em 0;
+  }
+  & ul > li::marker,
+  & ol > li::marker {
+    color: var(--gray);
   }
 
+  & h1,
+  & h2,
+  & h3,
+  & h4,
+  & h5,
+  & h6 {
+    color: var(--dark);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    scroll-margin-top: 24px;
+  }
   & > h1,
   & h1 {
-    margin: 48px 0 16px;
+    margin: 64px 0 16px;
     font-size: 1.75rem;
-    line-height: 1.35;
+    line-height: 1.3;
   }
   & h2 {
-    margin: 32px 0 12px;
-    font-size: 1.3125rem;
-    line-height: 1.4;
+    margin: 56px 0 14px;
+    font-size: 1.5rem;
+    line-height: 1.35;
   }
   & h3 {
-    margin: 24px 0 8px;
-    font-size: 1.125rem;
+    margin: 36px 0 10px;
+    font-size: 1.1875rem;
+    line-height: 1.45;
   }
   // never smaller than body text
-  & h4 {
+  & h4,
+  & h5,
+  & h6 {
+    margin: 28px 0 8px;
     font-size: 1.0625rem;
+    font-weight: 600;
   }
-
-  & ul > li::marker {
-    color: var(--secondary);
+  & > :first-child {
+    margin-top: 0;
   }
 
   & a {
     color: var(--secondary);
     font-weight: 500;
     text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--secondary) 35%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+    transition:
+      color 150ms var(--ease),
+      text-decoration-color 150ms var(--ease);
+    &:hover {
+      text-decoration-color: currentColor;
+    }
     &.internal {
       background: none;
       padding: 0;
       line-height: inherit;
     }
   }
+  & h1,
+  & h2,
+  & h3,
+  & h4 {
+    & > a[role="anchor"] {
+      text-decoration: none;
+    }
+  }
 
   & img {
     display: block;
     max-width: 100%;
-    margin: 0 auto;
-    border-radius: 8px;
+    height: auto;
+    margin: 32px auto;
+    border-radius: 10px;
+  }
+
+  & hr {
+    @include hairline;
+    height: 1px;
+    margin: 48px 0;
+    background-color: transparent;
   }
 
   & blockquote:not(.callout) {
-    margin: 24px 0;
+    margin: 28px 0;
     padding: 2px 0 2px 20px;
-    border-left: 3px solid var(--lightgray);
+    border-left: 2px solid var(--lightgray);
     & p {
       color: var(--darkgray);
     }
   }
 
   & :not(pre) > code {
-    padding: 0;
-    background: none;
-    color: var(--tertiary);
-    font-size: 0.88em;
+    padding: 0.12em 0.4em;
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--dark);
+    font-size: 0.86em;
   }
 
   // tables: ink rule under the header, hairlines between rows, no outer border
   & .table-container {
-    margin: 24px 0;
+    margin: 28px 0;
   }
   & table {
     width: 100%;
     margin: 0;
     padding: 0;
     border-collapse: collapse;
-    font-size: 0.9375rem;
+    font-size: 15px;
+    line-height: 1.6;
     font-variant-numeric: tabular-nums;
   }
   & tr {
     border-bottom: 1px solid var(--lightgray);
   }
   & thead tr {
-    border-bottom: 1.5px solid var(--dark);
+    border-bottom: 1px solid var(--dark);
   }
   & th,
   & td {
-    padding: 11px 12px;
+    padding: 10px 12px;
   }
   & th:first-child,
   & td:first-child {
@@ -657,52 +907,82 @@ body {
     padding-right: 0;
   }
   & th {
-    color: var(--dark);
-    font-weight: 700;
+    color: var(--darkgray);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  // footnotes: small, muted, set off by the gradient hairline
+  & section[data-footnotes] {
+    @include hairline;
+    margin-top: 64px;
+    padding-top: 20px;
+    border-top: 0;
+    & ol {
+      padding-left: 1.2em;
+    }
+    & li,
+    & p {
+      color: var(--darkgray);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+  }
+  & sup > a[data-footnote-ref] {
+    text-decoration: none;
+    font-size: 0.8em;
+    padding: 0 1px;
   }
 }
 
-// code blocks
+// code blocks: one surface panel with a hairline, Quartz's github themes on top
 figure[data-rehype-pretty-code-figure] {
-  margin: 24px 0;
+  margin: 28px 0;
 
   & > [data-rehype-pretty-code-title] {
     width: auto;
     margin: 0;
-    padding: 10px 20px;
-    border: 0;
-    border-bottom: 1px solid var(--lightgray);
-    border-radius: 8px 8px 0 0;
-    background: var(--code);
-    font-size: 0.75rem;
+    padding: 8px 16px;
+    border: 1px solid var(--lightgray);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    background: var(--surface);
+    color: var(--darkgray);
+    font-family: var(--codeFont);
+    font-size: 12px;
     & + pre {
-      border-radius: 0 0 8px 8px;
+      margin-top: 0;
+      border-radius: 0 0 10px 10px;
     }
   }
 }
 
 .page article pre {
-  border: 0;
-  border-radius: 8px;
-  background: var(--code);
+  border: 1px solid var(--lightgray);
+  border-radius: 10px;
+  background: var(--surface);
   & > code {
-    padding: 14px 0 16px;
-    font-size: 0.875rem;
+    padding: 14px 0;
+    font-size: 0.8125rem;
+    line-height: 1.7;
     & > [data-line] {
-      padding: 0 20px 0 17px;
+      padding: 0 16px;
       &[data-highlighted-line] {
         background: var(--highlight);
+        box-shadow: inset 2px 0 0 var(--secondary);
       }
       &::before {
         color: var(--gray);
       }
     }
   }
+  & .clipboard-button {
+    border-color: var(--lightgray);
+    background: var(--light);
+  }
 
-  // mermaid sits in a hairline frame instead of a code panel
   &:has(> code.mermaid) {
     padding: 24px;
-    border: 1px solid var(--lightgray);
     background: none;
   }
 }
@@ -712,128 +992,125 @@ figure[data-rehype-pretty-code-figure] {
   padding: 0.2em 0;
 }
 
-// callouts: 4px line + 6% tint in the portfolio's line colours (danger red is the one exception)
+// callouts: hairline + soft tint in the callout colour, title in that colour
 .page article .callout {
-  margin: 24px 0;
-  padding: 0 20px;
-  border: 0;
-  border-left: 4px solid var(--color);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--color) 6%, transparent);
+  margin: 28px 0;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--color) 22%, var(--lightgray));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color) 5%, transparent);
 
   & .callout-title {
     gap: 8px;
-    padding: 16px 0;
-    // line colours are too light on their own 6% tint; night mode reads fine as is
-    color: color-mix(in srgb, var(--color) 60%, black);
+    padding: 14px 0;
+    color: var(--color);
+    font-weight: 600;
     & .callout-title-inner > p {
       color: inherit;
+      font-weight: 600;
     }
     & .callout-icon {
       background-color: currentColor;
     }
-    font-weight: 700;
   }
   & .callout-content > :last-child {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
-  & p {
-    font-size: 1rem;
-    line-height: 1.75;
+  & p,
+  & li {
+    font-size: 15.5px;
+    line-height: 1.7;
   }
 
   &[data-callout] {
-    --color: var(--line-1);
+    --color: var(--secondary);
   }
   &[data-callout="abstract"],
   &[data-callout="question"] {
-    --color: #00a5de;
-  }
-  &[data-callout="info"],
-  &[data-callout="todo"] {
-    --color: var(--line-1);
+    --color: var(--c-cyan);
   }
   &[data-callout="tip"],
   &[data-callout="success"] {
-    --color: #00a84d;
+    --color: var(--c-green);
   }
   &[data-callout="warning"] {
-    --color: #ef7c1c;
+    --color: var(--c-amber);
   }
   &[data-callout="failure"],
   &[data-callout="danger"],
   &[data-callout="bug"] {
-    --color: var(--danger);
+    --color: var(--c-red);
   }
   &[data-callout="example"] {
-    --color: #996cac;
+    --color: var(--c-violet);
   }
   &[data-callout="quote"] {
     --color: var(--darkgray);
   }
 }
-:root[saved-theme="dark"] .page article .callout .callout-title {
-  color: var(--color);
-}
 
 // ---------- tag index ----------
 .tag-index {
   & .summary {
-    margin: 0 0 32px;
+    margin: 0 0 24px;
     color: var(--darkgray);
-    font-size: 0.875rem;
+    font-size: 14px;
   }
   & ul {
+    @include hairline;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 32px;
+    grid-template-columns: minmax(0, 1fr);
     margin: 0;
     padding: 0;
     list-style: none;
-    @media all and ($narrow) {
-      grid-template-columns: 1fr;
-    }
   }
   & li {
     margin: 0;
-    padding: 18px 0;
-    border-top: 1px solid var(--lightgray);
+    padding: 16px 0;
+    border-bottom: 1px solid var(--lightgray);
   }
   & li > a {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 10px;
     color: var(--dark);
+    background: none;
+    padding: 0;
     &:hover strong {
       color: var(--secondary);
     }
   }
   & strong {
-    font-size: 1.0625rem;
-    font-weight: 700;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: color 150ms var(--ease);
   }
   & .parent {
-    color: var(--darkgray);
+    color: var(--gray);
+    font-size: 14px;
     font-weight: 500;
   }
   & .count {
     margin-left: auto;
-    color: var(--darkgray);
-    font-size: 0.875rem;
+    color: var(--gray);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
   }
   & p {
-    margin: 6px 0 0 34px;
+    margin: 4px 0 0;
     color: var(--darkgray);
-    font-size: 0.875rem;
+    font-size: 14px;
     & em {
       margin-right: 8px;
-      color: var(--darkgray);
+      color: var(--gray);
       font-style: normal;
     }
     & a {
-      color: var(--dark);
+      color: var(--darkgray);
       font-weight: 500;
       background: none;
+      padding: 0;
       &:hover {
         color: var(--secondary);
       }
@@ -843,12 +1120,12 @@ figure[data-rehype-pretty-code-figure] {
 
 // ---------- previous / next ----------
 .prev-next {
+  @include hairline;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px;
-  margin-top: 72px;
-  padding-top: 32px;
-  border-top: 1px solid var(--lightgray);
+  margin-top: 80px;
+  padding-top: 24px;
 
   & > :last-child {
     text-align: right;
@@ -857,31 +1134,67 @@ figure[data-rehype-pretty-code-figure] {
   & div {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     padding: 0;
     background: none;
     font-weight: 400;
   }
+  & a {
+    transition: translate 600ms var(--ease);
+  }
   & span {
-    color: var(--darkgray);
-    font-size: 0.875rem;
+    color: var(--gray);
+    font-size: 13px;
+    font-weight: 500;
   }
   & strong {
     color: var(--dark);
-    font-size: 1.0625rem;
-    line-height: 1.4;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    transition: color 150ms var(--ease);
   }
   & a:hover strong {
     color: var(--secondary);
   }
   & em {
-    color: var(--darkgray);
+    color: var(--gray);
     font-style: normal;
   }
 }
 
-// popover preview: hairline only, no shadow
+// popover preview: hairline, the portfolio's chip shadow
 .popover > .popover-inner {
-  border-radius: 8px;
-  box-shadow: none;
+  border: 1px solid var(--lightgray);
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 16px 40px -16px rgb(10 20 120 / 0.3);
+}
+
+// ---------- motion ----------
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-header,
+  .page article {
+    animation: rise 600ms var(--ease) both;
+  }
+  .page article {
+    animation-delay: 70ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

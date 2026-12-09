@@ -43,8 +43,8 @@ function setupRail() {
     if (items.length < 2 || headings.some((h) => !h)) continue
 
     const update = () => {
-      // station centres: 12px into a section ring, 10px into a sub-entry's line
-      const ys = items.map((li) => li.offsetTop + (li.classList.contains("depth-0") ? 12 : 10))
+      // marker centres: half of each entry's 20px first line
+      const ys = items.map((li) => li.offsetTop + 10)
       const max = document.documentElement.scrollHeight - innerHeight
       const xs = headings.map((h) =>
         Math.min(h!.getBoundingClientRect().top + scrollY - innerHeight, max),
