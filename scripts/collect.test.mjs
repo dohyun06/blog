@@ -4,7 +4,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { execFileSync } from "node:child_process"
-import { isBlog, collect, addDates } from "./collect.mjs"
+import { isBlog, collect, addDates, applyBlogTags } from "./collect.mjs"
 
 test("isBlog reads frontmatter and inline tags, ignoring code", () => {
   assert.ok(isBlog("---\ntags:\n  - blog\n---\nhi"))
@@ -145,4 +145,35 @@ test("collect takes dates from the first and last commit", () => {
     post,
     /^---\ncreated: 2026-01-01T00:00:00\+09:00\nmodified: 2026-03-03T00:00:00\+09:00\n---\n/,
   )
+})
+
+test("the blog property publishes a note and replaces its tags", () => {
+  const note = [
+    "---",
+    "created: 2026-10-01T13:51",
+    "tags:",
+    "  - vault-only",
+    "blog:",
+    "  - Develop/Web",
+    '  - "#Infoteam"',
+    "---",
+    "body #inline",
+    "",
+    "***",
+    "# Tags",
+    "#Develop/Web #Infoteam #공부",
+    "",
+  ].join("\n")
+  assert.ok(isBlog(note))
+  assert.ok(isBlog("---\nblog:\n---\nno tags yet"))
+  assert.equal(
+    applyBlogTags(note),
+    '---\ntags: ["Develop/Web","Infoteam"]\ncreated: 2026-10-01T13:51\n---\nbody #inline\n',
+  )
+  // a "# Tags" heading followed by prose is real content and stays
+  const prose = "---\nblog: [Life]\n---\n# Tags\nwhy I tag notes.\n"
+  assert.equal(applyBlogTags(prose), '---\ntags: ["Life"]\n---\n# Tags\nwhy I tag notes.\n')
+  // notes without the property are left alone
+  const legacy = "---\ntags: [x]\n---\nhi\n# Tags\n#x\n"
+  assert.equal(applyBlogTags(legacy), legacy)
 })

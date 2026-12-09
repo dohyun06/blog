@@ -55,7 +55,9 @@ function frontmatterData(fm) {
 
 export function isBlog(text) {
   const [fm, body] = splitFrontmatter(text)
-  if ([frontmatterData(fm).tags ?? []].flat().some(isBlogTag)) return true
+  const data = frontmatterData(fm)
+  if ("blog" in data) return true
+  if ([data.tags ?? []].flat().some(isBlogTag)) return true
   // text nodes only, so tags inside any code (fenced, indented, inline, nested in quotes or lists) never count
   let found = false
   visit(markdown.parse(body), "text", (node) => {
@@ -157,6 +159,29 @@ export function transform(text, { resolve, published, exists, noteDir, flat = (f
   return { text: stripFrontmatterTags(fm) + out, assets }
 }
 
+const dropKey = (fm, key) =>
+  fm.replace(new RegExp(`^${key}:.*\n(?:[ \t]*- .*\n|[ \t]+.*\n)*`, "m"), "")
+// a closing "# Tags" section that holds only tags, the vault's convention for a note's own tags
+const TAGS_SECTION =
+  /\n\s*(?:(?:\*{3,}|-{3,}|_{3,})[ \t]*\n\s*)?#{1,6}[ \t]+tags[ \t]*\n[\s#\p{L}\p{N}_/-]*$/iu
+
+// The `blog` property is the post's blog tags; the note's own tags (property or "# Tags" section) stay in the vault.
+// Notes without the property keep their tags as before.
+export function applyBlogTags(text) {
+  const [fm, body] = splitFrontmatter(text)
+  const data = frontmatterData(fm)
+  if (!fm || !("blog" in data)) return text
+  const tags = [data.blog ?? []]
+    .flat()
+    .map((t) => String(t).trim().replace(/^#/, ""))
+    .filter(Boolean)
+  const kept = ["blog", "tags", "tag"].reduce(dropKey, fm)
+  return (
+    kept.replace(/^---\n/, `---\ntags: ${JSON.stringify(tags)}\n`) +
+    body.replace(TAGS_SECTION, "\n")
+  )
+}
+
 // file creation time is lost in a git clone, so fall back to the first and last commit touching the note
 function gitDates(vault, rel) {
   try {
@@ -230,7 +255,7 @@ export function collect(vault, out, { dryRun = false } = {}) {
       flat,
     })
     r.assets.forEach((a) => assets.add(a))
-    const text = addDates(r.text, gitDates(vault, note))
+    const text = addDates(applyBlogTags(r.text), gitDates(vault, note))
     return [note, flat(note) === note ? text : addAlias(text, noteKey(note))]
   })
 
