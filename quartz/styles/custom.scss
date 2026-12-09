@@ -721,12 +721,12 @@ a {
       &::before {
         content: "";
         position: absolute;
-        left: -0.5px;
+        left: 0;
         top: 0;
         height: 20px;
-        width: 2px;
-        border-radius: 2px;
-        background: linear-gradient(180deg, var(--secondary), transparent);
+        width: 1px;
+        // same width as the rail and faded at both ends, so it reads as a glow on the line, not a separate bar
+        background: linear-gradient(180deg, transparent, var(--secondary) 30%, var(--secondary) 70%, transparent);
       }
     }
   }
