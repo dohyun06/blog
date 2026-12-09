@@ -105,12 +105,13 @@ a {
     pointer-events: none;
     top: 0;
     left: 50%;
-    width: min(1100px, 100%);
-    height: 560px;
+    width: 100%;
+    height: 640px;
     transform: translateX(-50%);
+    // first blob sits behind the page title (left of the centred column), second trails off to the right
     background:
-      radial-gradient(closest-side at 38% 30%, var(--wash-a), transparent),
-      radial-gradient(closest-side at 70% 48%, var(--wash-b), transparent);
+      radial-gradient(ellipse 420px 220px at calc(50% - 300px) 120px, var(--wash-a), transparent),
+      radial-gradient(ellipse 360px 220px at calc(50% + 360px) 360px, var(--wash-b), transparent);
   }
 
   & > header {
