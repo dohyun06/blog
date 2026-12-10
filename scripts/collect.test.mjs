@@ -74,7 +74,10 @@ test("collect publishes only blog notes at the root with their assets, unlinking
   for (const f of ["Assets/pic.png", "Assets/md x.png", "A/100%.pdf"])
     assert.ok(fs.existsSync(path.join(out, f)), f)
   assert.ok(!fs.existsSync(path.join(out, "Assets/unused.png")))
-  assert.match(fs.readFileSync(path.join(out, "index.md"), "utf8"), /^---\ntitle: /)
+  assert.match(
+    fs.readFileSync(path.join(out, "index.md"), "utf8"),
+    /^---\ntitle: dohyun06 blog\ndescription: \S/,
+  )
 })
 
 test("posts that would publish under the same name are refused", () => {

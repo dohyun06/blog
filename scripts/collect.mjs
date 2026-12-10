@@ -228,8 +228,9 @@ export function addAlias(text, alias) {
   return fm ? fm.replace(/^---\n/, `---\n${line}\n`) + body : `---\n${line}\n---\n${body}`
 }
 
-// the home page lists posts itself (quartz/components/PostList.tsx), so the index only carries its title
-const INDEX_PAGE = "---\ntitle: 글\n---\n"
+// the home page lists posts itself (quartz/components/PostList.tsx), so the index only carries its title and description
+const INDEX_PAGE =
+  "---\ntitle: dohyun06 blog\ndescription: 풀스택 엔지니어 김도현의 개발 기록\n---\n"
 
 export function collect(vault, out, { dryRun = false } = {}) {
   const files = listFiles(vault)
