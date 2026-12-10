@@ -229,8 +229,7 @@ export function addAlias(text, alias) {
 }
 
 // the home page lists posts itself (quartz/components/PostList.tsx), so the index only carries its title and description
-const INDEX_PAGE =
-  "---\ntitle: Dohyun Kim — Blog\ndescription: 풀스택 엔지니어 김도현의 개발 기록\n---\n"
+const INDEX_PAGE = "---\ntitle: Dohyun Kim — Blog\ndescription: Dohyun Kim's blog.\n---\n"
 
 export function collect(vault, out, { dryRun = false } = {}) {
   const files = listFiles(vault)
