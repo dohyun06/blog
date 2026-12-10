@@ -187,8 +187,9 @@ document.addEventListener("nav", async () => {
         fontFamily: window.getComputedStyle(document.body).fontFamily,
         primaryColor: computedStyleMap["--light"],
         primaryTextColor: computedStyleMap["--dark"],
-        primaryBorderColor: computedStyleMap["--dark"],
-        lineColor: computedStyleMap["--dark"],
+        // soft hairlines and unboxed labels, like Obsidian's own rendering
+        primaryBorderColor: computedStyleMap["--gray"],
+        lineColor: computedStyleMap["--gray"],
         noteBkgColor: computedStyleMap["--highlight"],
         noteBorderColor: "transparent",
         noteTextColor: computedStyleMap["--secondary"],
@@ -196,7 +197,11 @@ document.addEventListener("nav", async () => {
         secondaryColor: computedStyleMap["--secondary"],
         tertiaryColor: computedStyleMap["--tertiary"],
         clusterBkg: computedStyleMap["--light"],
-        edgeLabelBackground: computedStyleMap["--highlight"],
+        edgeLabelBackground: computedStyleMap["--light"],
+        fontSize: "14px",
+        // sequence activation bars sit under message text, so they stay a quiet grey, not the accent
+        activationBkgColor: computedStyleMap["--lightgray"],
+        activationBorderColor: computedStyleMap["--gray"],
       },
     })
 
