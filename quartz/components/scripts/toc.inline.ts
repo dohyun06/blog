@@ -34,7 +34,9 @@ function setupToc() {
   }
 }
 
-// The rail fills continuously: it reaches an entry's station exactly when that heading comes into view.
+// The rail fills continuously: it reaches an entry's station when that heading crosses the reading line,
+// and that entry is marked current, so at the top of the page the first entry is the current one.
+const READING_LINE = 0.3
 function setupRail() {
   for (const list of document.querySelectorAll<HTMLElement>(".toc-content")) {
     // Quartz appends a link-less <li> as an overflow sentinel; only entries with a heading count
@@ -47,9 +49,10 @@ function setupRail() {
       const ys = items.map((li) => li.offsetTop + 10)
       const max = document.documentElement.scrollHeight - innerHeight
       const xs = headings.map((h) =>
-        Math.min(h!.getBoundingClientRect().top + scrollY - innerHeight, max),
+        Math.min(h!.getBoundingClientRect().top + scrollY - innerHeight * READING_LINE, max),
       )
-      const n = xs.findIndex((x) => scrollY < x)
+      // 1px slack: at the very bottom scrollY can stop a fraction short of the clamped max
+      const n = xs.findIndex((x) => scrollY < x - 1)
       let y: number
       if (n === 0) y = ys[0]
       else if (n === -1) y = ys[ys.length - 1]
@@ -57,6 +60,8 @@ function setupRail() {
         const span = xs[n] - xs[n - 1]
         y = ys[n - 1] + (span > 0 ? (scrollY - xs[n - 1]) / span : 1) * (ys[n] - ys[n - 1])
       }
+      const current = n === -1 ? items.length - 1 : Math.max(n - 1, 0)
+      items.forEach((li, i) => li.classList.toggle("current", i === current))
       list.style.setProperty("--track", `${ys[ys.length - 1] - ys[0]}px`)
       list.style.setProperty("--fill", `${y - ys[0]}px`)
       const sidebar = list.closest<HTMLElement>(".sidebar")

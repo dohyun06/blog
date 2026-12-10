@@ -721,8 +721,8 @@ a {
       }
     }
 
-    // the last heading reached is where the reader is
-    &:has(> a.in-view):not(:has(~ li > a.in-view)) {
+    // set by toc.inline.ts: the last heading that crossed the reading line
+    &.current {
       & > a {
         color: var(--dark);
         font-weight: 600;
