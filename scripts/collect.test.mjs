@@ -76,7 +76,7 @@ test("collect publishes only blog notes at the root with their assets, unlinking
   assert.ok(!fs.existsSync(path.join(out, "Assets/unused.png")))
   assert.match(
     fs.readFileSync(path.join(out, "index.md"), "utf8"),
-    /^---\ntitle: dohyun06 blog\ndescription: \S/,
+    /^---\ntitle: Dohyun Kim — Blog\ndescription: \S/,
   )
 })
 
