@@ -68,7 +68,10 @@ function setupRail() {
       if (sidebar) {
         // the sticky sidebar shares a grid with the footer, so it gives way as the footer scrolls in
         const footer = document.querySelector("#quartz-body footer")
-        const limit = Math.min(innerHeight, footer?.getBoundingClientRect().top ?? innerHeight)
+        // the sidebar sticks below the sticky header, so its room starts at its own `top`
+        const limit =
+          Math.min(innerHeight, footer?.getBoundingClientRect().top ?? innerHeight) -
+          parseFloat(getComputedStyle(sidebar).top)
         sidebar.style.maxHeight = `${Math.max(limit, 0)}px`
         // a table of contents taller than that scrolls to keep the reading position in view
         if (sidebar.scrollHeight > sidebar.clientHeight) {
