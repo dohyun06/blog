@@ -99,7 +99,7 @@ docker compose -f ~/blog/app/deploy/docker-compose.yml up -d
 
 1. GitHub `dohyun06/Obsidian`에 **read-only deploy key**를 등록하고 `~/.ssh/obsidian_deploy`에 둔다. `~/.ssh/known_hosts`에 github.com이 있어야 한다. builder는 이 두 파일만 읽기 전용으로 받는다.
 2. infra 저장소의 `blog.dohyun06.com`은 `reverse_proxy blog:80`이다(`proxy` 네트워크).
-3. 빌드가 멈춘 걸 알고 싶으면 Uptime Kuma에 push 모니터를 만들고 `~/blog/app/deploy/builder.env`에 `KUMA_PUSH_URL=http://uptime-kuma:3001/api/push/<token>`을 넣은 뒤 builder를 다시 만든다. 내부 주소로 보내므로 Tinyauth를 거치지 않는다.
+3. builder는 `proxy` 네트워크에 붙이지 않는다. npm 패키지가 도는 컨테이너라 관리 서비스(Pocket ID, Infisical 등)에 닿지 않게 한다. 빌드가 멈춘 걸 알고 싶으면 Uptime Kuma push 모니터를 만들고 `~/blog/app/deploy/builder.env`에 `KUMA_PUSH_URL`을 넣는다. 이때 push 경로(`/api/push/*`)는 infra의 Uptime Kuma 사이트에서 Tinyauth 예외로 열어야 한다.
 
 ### 4.2. build.sh
 

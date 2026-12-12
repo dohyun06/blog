@@ -22,7 +22,7 @@ services:
       BLOG: ${HOME}/blog
       TZ: Asia/Seoul
       npm_config_cache: /tmp/npm
-    # optional KUMA_PUSH_URL (http://uptime-kuma:3001/api/push/<token>), pinged after every successful check
+    # optional KUMA_PUSH_URL, pinged after every successful check
     env_file:
       - path: builder.env
         required: false
@@ -34,8 +34,7 @@ services:
       - /etc/passwd:/etc/passwd:ro
       - /etc/group:/etc/group:ro
     command: sh deploy/builder.sh
-    networks:
-      - proxy
+    # default network only: npm packages run here and must not reach the admin services on proxy
 
 networks:
   proxy:
