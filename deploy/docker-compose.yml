@@ -30,6 +30,9 @@ services:
       - ${HOME}/blog:${HOME}/blog
       - ${HOME}/.ssh/obsidian_deploy:${HOME}/.ssh/obsidian_deploy:ro
       - ${HOME}/.ssh/known_hosts:${HOME}/.ssh/known_hosts:ro
+      # ssh refuses to run for a uid with no passwd entry
+      - /etc/passwd:/etc/passwd:ro
+      - /etc/group:/etc/group:ro
     command: sh deploy/builder.sh
     networks:
       - proxy
