@@ -41,9 +41,10 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
-          # fetch only touches .git; the tested build.sh updates the checkout under the build lock
+          # fetch only touches .git; the tested build.sh updates the checkout under the build lock, inside the builder
           ssh -i ~/.ssh/deploy_key "$SSH_TARGET" "SHA=$GITHUB_SHA bash -s" <<'REMOTE'
           set -euo pipefail
           git -C ~/blog/app fetch -q origin
-          git -C ~/blog/app show "$SHA:deploy/build.sh" | sh -s "$SHA"
+          docker compose -f ~/blog/app/deploy/docker-compose.yml exec -T builder \
+            sh -c 'git show "$1:deploy/build.sh" | sh -s "$1"' _ "$SHA"
           REMOTE

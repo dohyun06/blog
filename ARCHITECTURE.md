@@ -6,16 +6,16 @@ Obsidian vault에서 `#blog` 태그가 붙은 노트만 골라 `https://blog.doh
 
 ```
 Mac (Obsidian)                       GitHub                      OCI 서버
-obsidian-git 자동 commit ──push──▶  dohyun06/Obsidian  ◀──pull── blog-build.timer (5분마다)
+obsidian-git 자동 commit ──push──▶  dohyun06/Obsidian  ◀──pull── builder 컨테이너 (5분마다)
                                                                    │
                                                                    ├─ collect.mjs : #blog 노트 + 참조 이미지만 content/로 복사
                                                                    ├─ quartz build : content/ → public/
-                                                                   └─ rsync public/ → ~/blog/site
+                                                                   └─ public/ 복사 → ~/blog/site 심볼릭 링크 교체
                                                                                          │
-                                                         Caddy (기존 infra) blog.dohyun06.com ─ file_server
+                                     Caddy (infra) blog.dohyun06.com ─▶ blog 컨테이너 (nginx)
 ```
 
-- 새로 띄우는 서버 프로세스는 없다. 기존 Caddy가 정적 파일을 서빙한다.
+- `deploy/docker-compose.yml`의 두 컨테이너로 돈다. `blog`(nginx)가 정적 파일을 서빙하고, `builder`(node)가 5분마다 확인해 바뀐 게 있을 때만 빌드한다. 둘 다 Beszel·Dozzle에 따로 보여서 접속 로그와 빌드 성공·실패를 볼 수 있다.
 - Obsidian 플러그인은 만들지 않는다. 게시 신호는 obsidian-git의 commit이다.
 - 글을 내리려면 태그를 지우면 된다. 다음 빌드에서 사라진다.
 
@@ -30,9 +30,10 @@ blog/
 ├─ scripts/collect.mjs         ← #blog 필터 (이 프로젝트에서 짜는 코드의 거의 전부)
 ├─ scripts/collect.test.mjs    ← 필터 규칙 테스트
 └─ deploy/
-   ├─ build.sh                 ← pull → collect → build → rsync
-   ├─ blog-build.service
-   └─ blog-build.timer
+   ├─ build.sh                 ← pull → collect → build → 심볼릭 링크 교체
+   ├─ builder.sh               ← builder 컨테이너의 5분 루프
+   ├─ docker-compose.yml       ← blog(nginx) + builder(node)
+   └─ nginx.conf
 ```
 
 `quartz.config.ts`에서 바꿀 것:
@@ -88,38 +89,35 @@ blog/
 
 ### 4.1. 1회 설정
 
-서버의 `~/infra`와 같은 사용자 홈에 `~/blog`를 둔다. 사용자는 `docker` 그룹에 속해 있어야 한다.
+서버의 `~/infra`와 같은 사용자 홈에 `~/blog`를 둔다. 사용자는 `docker` 그룹에 속해 있어야 하고, compose의 `user: "1001:1001"`은 그 사용자의 uid·gid다.
 
 ```bash
-mkdir -p ~/blog/site                     # infra 배포 전에 만들어야 root 소유 폴더가 생기지 않는다
-git clone <deploy key로 접근하는 Obsidian 저장소 주소> ~/blog/vault
+git clone <deploy key로 접근하는 Obsidian 저장소 주소> ~/blog/vault   # core.sshCommand로 ~/.ssh/obsidian_deploy 사용
 git clone <이 저장소 주소> ~/blog/app
-mkdir -p ~/.config/systemd/user
-cp ~/blog/app/deploy/blog-build.* ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now blog-build.timer
-sudo loginctl enable-linger "$USER"      # 로그아웃 상태에서도 user timer가 돈다
+docker compose -f ~/blog/app/deploy/docker-compose.yml up -d
 ```
 
-1. GitHub `dohyun06/Obsidian`에 **read-only deploy key**를 등록한다.
-2. 위 명령을 실행한다. `rsync`와 `flock`(util-linux)이 서버에 있어야 한다.
-3. infra 저장소의 변경(`blog.dohyun06.com` 라우팅, `../blog/site:/srv/blog:ro` 볼륨)을 push한다. GitHub Actions가 `docker compose up -d`로 caddy를 재생성한다.
+1. GitHub `dohyun06/Obsidian`에 **read-only deploy key**를 등록하고 `~/.ssh/obsidian_deploy`에 둔다. `~/.ssh/known_hosts`에 github.com이 있어야 한다. builder는 이 두 파일만 읽기 전용으로 받는다.
+2. infra 저장소의 `blog.dohyun06.com`은 `reverse_proxy blog:80`이다(`proxy` 네트워크).
+3. 빌드가 멈춘 걸 알고 싶으면 Uptime Kuma에 push 모니터를 만들고 `~/blog/app/deploy/builder.env`에 `KUMA_PUSH_URL=http://uptime-kuma:3001/api/push/<token>`을 넣은 뒤 builder를 다시 만든다. 내부 주소로 보내므로 Tinyauth를 거치지 않는다.
 
 ### 4.2. build.sh
 
-`deploy/build.sh`가 vault를 pull하고, vault와 이 저장소의 HEAD가 지난 빌드와 같으면 끝낸다. 다르면 `node:22-alpine` 컨테이너에서 `collect.mjs`와 Quartz 빌드를 돌리고 `public/`을 `~/blog/site`로 rsync한다. `flock`으로 겹치는 실행을 막는다.
+`deploy/build.sh`가 vault를 pull하고, vault와 이 저장소의 HEAD가 지난 빌드와 같으면 끝낸다. 다르면 `collect.mjs`와 Quartz 빌드를 돌리고, `public/`을 새 `~/blog/site-<시각>` 폴더로 복사한 뒤 `~/blog/site` 심볼릭 링크를 한 번에 바꾼다. 예전 `site-*` 폴더는 지운다. `flock`으로 겹치는 실행을 막는다.
 
-- Node를 서버에 설치하지 않고 컨테이너로 빌드한다. 서버의 다른 서비스도 전부 docker다.
-- 빌드가 실패하면 rsync까지 가지 않으므로 이전 사이트가 그대로 남는다.
+- builder 컨테이너 안에서 돈다. Node를 서버에 설치하지 않는다.
+- 빌드가 실패하면 링크를 바꾸지 않으므로 이전 사이트가 그대로 남는다. 실패는 Dozzle의 builder 로그에 `build failed`로 남는다.
+- 링크를 바꾸는 방식이라 읽는 쪽이 반쯤 복사된 사이트를 볼 일이 없다. 그래서 nginx는 `~/blog/site`가 아니라 `~/blog` 전체를 읽기 전용으로 받는다(바인드 마운트는 심볼릭 링크를 마운트 시점에 고정하기 때문).
 - obsidian-git이 몇 분마다 commit하므로, vault와 이 저장소의 HEAD가 같으면 빌드를 건너뛴다.
   (shortcut: 비게시 노트만 바뀐 commit에도 빌드가 돈다. 서버 부하가 문제가 되면 collect 결과의 hash를 비교한다.)
+- 릴리스 배포(GitHub Actions)는 테스트한 커밋으로 builder 안에서 `build.sh <커밋>`을 실행한다. compose 파일 자체가 바뀐 릴리스는 서버에서 `docker compose up -d`를 한 번 실행해야 반영된다.
 
 ## 5. 작업 순서
 
 1. Quartz clone, `quartz.config.ts` 수정, 로컬에서 샘플 노트 몇 개로 `npx quartz build --serve` 확인
 2. `collect.mjs` + 테스트 작성, 실제 vault에 `--dry-run`
 3. 실제 노트 2~3개에 `#blog`를 붙이고 로컬에서 렌더링 확인 (수식, 섹션 링크, 이미지)
-4. 서버 설정 (4.1), timer 가동
+4. 서버 설정 (4.1), 컨테이너 가동
 5. 태그 하나 붙여 commit → 5분 안에 게시되는지 확인
 
 ## 6. 결정할 것 (기본값으로 진행 가능)

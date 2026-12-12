@@ -10,3 +10,4 @@ private/
 replit.nix
 content
 graphify-out/
+deploy/builder.env
