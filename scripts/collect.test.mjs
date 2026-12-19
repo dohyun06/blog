@@ -89,6 +89,45 @@ test("posts that would publish under the same name are refused", () => {
   assert.throws(() => collect(vault({ "A/index.md": "#blog a" }), "/nonexistent"), /index\.md/)
 })
 
+test("a slug publishes the post under a short URL, keeping its title and old URLs", () => {
+  const root = vault({
+    "Infra/개인 서버 구축기.md": "---\nslug: home-server\naliases:\n  - mine\n---\n#blog body",
+    "Titled.md": '---\nslug: titled\ntitle: "Own: title"\n---\n#blog x',
+    "Other.md": "#blog see [[개인 서버 구축기#H|it]] and [md](Infra/개인%20서버%20구축기.md)",
+  })
+  const out = path.join(root, "out")
+  collect(root, out)
+
+  assert.ok(!fs.existsSync(path.join(out, "개인 서버 구축기.md")))
+  const post = fs.readFileSync(path.join(out, "home-server.md"), "utf8")
+  assert.match(
+    post,
+    /^---\naliases: \["mine","Infra\/개인 서버 구축기","개인 서버 구축기"\]\ntitle: "개인 서버 구축기"\nslug: home-server\n---\n/,
+  )
+  const titled = fs.readFileSync(path.join(out, "titled.md"), "utf8")
+  assert.match(titled, /^title: "Own: title"$/m)
+  assert.equal(titled.match(/^title:/gm).length, 1)
+  assert.ok(!/aliases.*"titled"/i.test(titled))
+  assert.match(
+    fs.readFileSync(path.join(out, "Other.md"), "utf8"),
+    /see \[\[home-server#H\|it\]\] and \[md\]\(home-server\.md\)/,
+  )
+})
+
+test("invalid or clashing slugs are refused", () => {
+  for (const slug of ["My-Post", "a/b", "a.b", '""', "", "[a]"])
+    assert.throws(
+      () => collect(vault({ "Post.md": `---\nslug: ${slug}\n---\n#blog` }), "/nonexistent"),
+      /invalid slug in Post\.md/,
+      slug,
+    )
+  const clash = (files) => () => collect(vault(files), "/nonexistent")
+  const s = (slug) => `---\nslug: ${slug}\n---\n#blog`
+  assert.throws(clash({ "A.md": s("x"), "B.md": s("x") }), /would publish as x\.md: A\.md, B\.md/)
+  assert.throws(clash({ "A.md": s("b"), "B/b.md": "#blog" }), /would publish as b\.md/)
+  assert.throws(clash({ "A.md": s("index") }), /would publish as index\.md: the home page/)
+})
+
 test("exact paths win over the attachments folder", () => {
   const root = vault({
     "Post.md": "#blog ![[Public/figure.png]]",

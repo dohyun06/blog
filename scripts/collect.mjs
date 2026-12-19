@@ -219,13 +219,40 @@ export function addDates(text, { created, modified }) {
     : `---\n${lines.join("\n")}\n---\n${body}`
 }
 
-// keeps the old folder URL working as a redirect, unless the note sets its own aliases
-export function addAlias(text, alias) {
+// JSON values are valid YAML, so any string survives Quartz's parser
+function setKey(text, key, value) {
+  const [fm, body] = splitFrontmatter(text)
+  const line = `${key}: ${JSON.stringify(value)}`
+  const kept = dropKey(fm, key)
+  return kept ? kept.replace(/^---\n/, `---\n${line}\n`) + body : `---\n${line}\n---\n${body}`
+}
+
+// keeps old URLs working as redirects; a note's own aliases win unless `merge` keeps both
+export function addAlias(text, aliases, merge = false) {
   const [fm, body] = splitFrontmatter(text)
   const data = frontmatterData(fm)
-  if ("aliases" in data || "alias" in data) return text
-  const line = `aliases: [${JSON.stringify(alias)}]`
-  return fm ? fm.replace(/^---\n/, `---\n${line}\n`) + body : `---\n${line}\n---\n${body}`
+  if (!merge && ("aliases" in data || "alias" in data)) return text
+  const own = [data.aliases ?? data.alias ?? []]
+    .flat()
+    .filter((a) => a != null)
+    .map(String)
+  return setKey(dropKey(fm, "alias") + body, "aliases", [...new Set([...own, ...aliases])])
+}
+
+// Quartz titles a page by its file name, so a slugged post keeps the note's name as its title
+function addTitle(text, title) {
+  const t = frontmatterData(splitFrontmatter(text)[0]).title
+  return t != null && String(t) !== "" ? text : setKey(text, "title", title)
+}
+
+function slugOf(text, note) {
+  const data = frontmatterData(splitFrontmatter(text)[0])
+  if (!("slug" in data)) return undefined
+  const slug =
+    typeof data.slug === "string" || typeof data.slug === "number" ? String(data.slug) : ""
+  if (!/^[a-z0-9-]+$/.test(slug))
+    throw new Error(`invalid slug in ${note}: use lowercase letters, digits and hyphens`)
+  return slug
 }
 
 // the home page lists posts itself (quartz/components/PostList.tsx), so the index only carries its title and description
@@ -239,7 +266,10 @@ export function collect(vault, out, { dryRun = false } = {}) {
   if (!files.some((f) => f.endsWith(".md"))) throw new Error(`no notes found in ${vault}`)
 
   // posts are published at the root, so their URLs never show the vault's folders
-  const flatNames = new Map(notes.map((n) => [n, path.posix.basename(n)]))
+  const slugs = new Map(notes.map((n) => [n, slugOf(read(path.join(vault, n)), n)]))
+  const flatNames = new Map(
+    notes.map((n) => [n, slugs.get(n) ? `${slugs.get(n)}.md` : path.posix.basename(n)]),
+  )
   const owner = new Map([["index.md", "the home page"]])
   for (const [note, name] of flatNames) {
     if (note === "index.md") continue
@@ -263,7 +293,12 @@ export function collect(vault, out, { dryRun = false } = {}) {
     })
     r.assets.forEach((a) => assets.add(a))
     const text = addDates(applyBlogTags(r.text), gitDates(vault, note))
-    return [note, flat(note) === note ? text : addAlias(text, noteKey(note))]
+    const name = noteKey(path.posix.basename(note))
+    const slug = slugs.get(note)
+    // an alias equal to the page's own slug (case-insensitive filesystems too) would overwrite the page
+    const old = [noteKey(note), name].filter((a) => a.replace(/ /g, "-").toLowerCase() !== slug)
+    if (slug) return [note, addAlias(addTitle(text, name), old, true)]
+    return [note, flat(note) === note ? text : addAlias(text, [noteKey(note)])]
   })
 
   if (dryRun) {
