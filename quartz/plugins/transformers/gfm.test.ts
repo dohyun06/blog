@@ -31,3 +31,9 @@ for (const [md, html] of [
     assert.ok(!/[*~]{2}/.test(out), out)
   })
 }
+
+for (const md of ["3~5일, 7~10일", "(월)~(금)", "~한 번~은"]) {
+  test(`a single tilde is not strikethrough: ${md}`, () => {
+    assert.ok(!render(md).includes("<del>"), render(md))
+  })
+}

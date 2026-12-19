@@ -2,6 +2,7 @@ import remarkGfm from "remark-gfm"
 import remarkCjkFriendly from "remark-cjk-friendly"
 import remarkCjkFriendlyGfmStrikethrough from "remark-cjk-friendly-gfm-strikethrough"
 import smartypants from "remark-smartypants"
+import { PluggableList } from "unified"
 import { QuartzTransformerPlugin } from "../types"
 import rehypeSlug from "rehype-slug"
 import rehypeAutolinkHeadings from "rehype-autolink-headings"
@@ -22,7 +23,13 @@ export const GitHubFlavoredMarkdown: QuartzTransformerPlugin<Partial<Options>> =
     name: "GitHubFlavoredMarkdown",
     markdownPlugins() {
       // Lets **"..."**를 close like Obsidian does; the CJK plugins must come after remark-gfm
-      const gfm = [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
+      // singleTilde off: Obsidian only strikes ~~x~~, and Korean ranges like 3~5일 use a single ~
+      const strike = { singleTilde: false }
+      const gfm: PluggableList = [
+        [remarkGfm, strike],
+        remarkCjkFriendly,
+        [remarkCjkFriendlyGfmStrikethrough, strike],
+      ]
       return opts.enableSmartyPants ? [...gfm, smartypants] : gfm
     },
     htmlPlugins() {
