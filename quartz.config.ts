@@ -12,7 +12,11 @@ const config: QuartzConfig = {
     pageTitleSuffix: "",
     enableSPA: true,
     enablePopovers: true,
-    analytics: null,
+    analytics: {
+      provider: "umami",
+      websiteId: "64116074-1b71-47fb-9c4b-cf991da11e14",
+      host: "https://stats.dohyun06.com",
+    },
     locale: "ko-KR",
     baseUrl: "blog.dohyun06.com",
     ignorePatterns: ["private", "templates", ".obsidian"],
