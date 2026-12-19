@@ -84,7 +84,7 @@ test("posts that would publish under the same name are refused", () => {
   const root = vault({ "A/Post.md": "#blog a", "B/Post.md": "#blog b" })
   assert.throws(
     () => collect(root, path.join(root, "out")),
-    /two blog posts would publish as Post\.md/,
+    /two blog posts would publish at \/Post: A\/Post\.md, B\/Post\.md/,
   )
   assert.throws(() => collect(vault({ "A/index.md": "#blog a" }), "/nonexistent"), /index\.md/)
 })
@@ -107,11 +107,38 @@ test("a slug publishes the post under a short URL, keeping its title and old URL
   const titled = fs.readFileSync(path.join(out, "titled.md"), "utf8")
   assert.match(titled, /^title: "Own: title"$/m)
   assert.equal(titled.match(/^title:/gm).length, 1)
-  assert.ok(!/aliases.*"titled"/i.test(titled))
+  // Linux serves /Titled and /titled separately, so the old URL still redirects
+  assert.match(titled, /^aliases: \["Titled"\]$/m)
   assert.match(
     fs.readFileSync(path.join(out, "Other.md"), "utf8"),
     /see \[\[home-server#H\|it\]\] and \[md\]\(home-server\.md\)/,
   )
+})
+
+test("slug and aliases are read as Quartz reads them", () => {
+  const s = (slug, extra = "") => `---\nslug: ${slug}\n${extra}---\n#blog`
+  const root = vault({
+    "a.md": s("0123", "aliases: foo, bar\n"),
+    "b.md": s("2024-12-19", "aliases: [2024-01-01]\n"),
+    "c.md": s("1e3"),
+  })
+  const out = path.join(root, "out")
+  collect(root, out)
+  const read = (f) => fs.readFileSync(path.join(out, f), "utf8")
+  assert.match(read("0123.md"), /^aliases: \["foo","bar","a"\]$/m)
+  assert.match(read("2024-12-19.md"), /^aliases: \["2024-01-01","b"\]$/m)
+  assert.ok(fs.existsSync(path.join(out, "1e3.md")))
+})
+
+test("old URLs never redirect over another post", () => {
+  const root = vault({
+    "A.md": "---\nslug: my-post\n---\n#blog",
+    "B/my post.md": "---\nslug: other\n---\n#blog",
+  })
+  const out = path.join(root, "out")
+  collect(root, out)
+  // "my post" would be /my-post, which is A's page
+  assert.match(fs.readFileSync(path.join(out, "other.md"), "utf8"), /^aliases: \["B\/my post"\]$/m)
 })
 
 test("invalid or clashing slugs are refused", () => {
@@ -123,9 +150,12 @@ test("invalid or clashing slugs are refused", () => {
     )
   const clash = (files) => () => collect(vault(files), "/nonexistent")
   const s = (slug) => `---\nslug: ${slug}\n---\n#blog`
-  assert.throws(clash({ "A.md": s("x"), "B.md": s("x") }), /would publish as x\.md: A\.md, B\.md/)
-  assert.throws(clash({ "A.md": s("b"), "B/b.md": "#blog" }), /would publish as b\.md/)
-  assert.throws(clash({ "A.md": s("index") }), /would publish as index\.md: the home page/)
+  assert.throws(clash({ "A.md": s("x"), "B.md": s("x") }), /would publish at \/x: A\.md, B\.md/)
+  assert.throws(clash({ "A.md": s("b"), "B/b.md": "#blog" }), /would publish at \/b:/)
+  // Quartz turns spaces into hyphens, so these share /my-post
+  assert.throws(clash({ "A.md": s("my-post"), "my post.md": "#blog" }), /at \/my-post:/)
+  assert.throws(clash({ "A.md": s("index") }), /would publish at \/index: the home page/)
+  assert.throws(clash({ "index.md": s("home") }), /index\.md is the home page/)
 })
 
 test("exact paths win over the attachments folder", () => {

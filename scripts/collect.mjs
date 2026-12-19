@@ -3,6 +3,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import matter from "gray-matter"
+import yaml from "js-yaml"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
 import { EXIT, visit } from "unist-util-visit"
@@ -45,13 +46,30 @@ function splitFrontmatter(text) {
   return [fm, text.slice(fm.length)]
 }
 
-function frontmatterData(fm) {
+// Quartz reads frontmatter with JSON_SCHEMA (transformers/frontmatter.ts), so dates and octal-looking values stay strings
+function frontmatterData(fm, schema = yaml.JSON_SCHEMA) {
   try {
-    return matter(fm).data
+    return matter(fm, { engines: { yaml: (s) => yaml.load(s, { schema }) ?? {} } }).data
   } catch {
     return {}
   }
 }
+
+// mirrors slugifyFilePath in quartz/util/path.ts for an extensionless path
+const quartzSlug = (p) =>
+  p
+    .split("/")
+    .map((s) =>
+      s
+        .replace(/\s/g, "-")
+        .replace(/&/g, "-and-")
+        .replace(/%/g, "-percent")
+        .replace(/\?/g, "")
+        .replace(/#/g, ""),
+    )
+    .join("/")
+    .replace(/\/$/, "")
+    .replace(/(^|\/)_index$/, "$1index")
 
 export function isBlog(text) {
   const [fm, body] = splitFrontmatter(text)
@@ -232,9 +250,16 @@ export function addAlias(text, aliases, merge = false) {
   const [fm, body] = splitFrontmatter(text)
   const data = frontmatterData(fm)
   if (!merge && ("aliases" in data || "alias" in data)) return text
-  const own = [data.aliases ?? data.alias ?? []]
-    .flat()
-    .filter((a) => a != null)
+  // same coercion as Quartz's coerceToArray: a plain string is a comma-separated list
+  const raw = data.aliases ?? data.alias ?? []
+  const own = (
+    Array.isArray(raw)
+      ? raw
+      : String(raw)
+          .split(",")
+          .map((a) => a.trim())
+  )
+    .filter((a) => typeof a === "string" || typeof a === "number")
     .map(String)
   return setKey(dropKey(fm, "alias") + body, "aliases", [...new Set([...own, ...aliases])])
 }
@@ -246,10 +271,10 @@ function addTitle(text, title) {
 }
 
 function slugOf(text, note) {
-  const data = frontmatterData(splitFrontmatter(text)[0])
+  // FAILSAFE keeps the slug exactly as typed: 0123, 1e3 and 2024-12-19 stay strings
+  const data = frontmatterData(splitFrontmatter(text)[0], yaml.FAILSAFE_SCHEMA)
   if (!("slug" in data)) return undefined
-  const slug =
-    typeof data.slug === "string" || typeof data.slug === "number" ? String(data.slug) : ""
+  const slug = typeof data.slug === "string" ? data.slug : ""
   if (!/^[a-z0-9-]+$/.test(slug))
     throw new Error(`invalid slug in ${note}: use lowercase letters, digits and hyphens`)
   return slug
@@ -267,17 +292,38 @@ export function collect(vault, out, { dryRun = false } = {}) {
 
   // posts are published at the root, so their URLs never show the vault's folders
   const slugs = new Map(notes.map((n) => [n, slugOf(read(path.join(vault, n)), n)]))
+  if (slugs.get("index.md")) throw new Error("index.md is the home page and cannot take a slug")
   const flatNames = new Map(
     notes.map((n) => [n, slugs.get(n) ? `${slugs.get(n)}.md` : path.posix.basename(n)]),
   )
-  const owner = new Map([["index.md", "the home page"]])
+  const owner = new Map([["index", "the home page"]])
   for (const [note, name] of flatNames) {
     if (note === "index.md") continue
-    if (owner.has(name))
-      throw new Error(`two blog posts would publish as ${name}: ${owner.get(name)}, ${note}`)
-    owner.set(name, note)
+    const url = quartzSlug(noteKey(name))
+    if (owner.has(url))
+      throw new Error(`two blog posts would publish at /${url}: ${owner.get(url)}, ${note}`)
+    owner.set(url, note)
   }
   const flat = (f) => flatNames.get(f) ?? f
+
+  // generated redirects to the old URLs, skipped where a post or another note's redirect would land on the same URL
+  const generated = new Map(
+    notes.map((n) => {
+      const keys = slugs.get(n) ? [noteKey(n), noteKey(path.posix.basename(n))] : [noteKey(n)]
+      return [n, flat(n) === n ? [] : [...new Set(keys)]]
+    }),
+  )
+  const claims = new Map()
+  for (const a of [...generated.values()].flat().map(quartzSlug))
+    claims.set(a, (claims.get(a) ?? 0) + 1)
+  const redirects = (note) =>
+    generated.get(note).filter((a) => {
+      const url = quartzSlug(a)
+      if (!owner.has(url) && claims.get(url) === 1) return true
+      if (owner.get(url) !== note)
+        console.warn(`skipping redirect /${url} for ${note}: another post or redirect uses it`)
+      return false
+    })
 
   const published = new Set(notes)
   const exists = new Set(files)
@@ -293,12 +339,12 @@ export function collect(vault, out, { dryRun = false } = {}) {
     })
     r.assets.forEach((a) => assets.add(a))
     const text = addDates(applyBlogTags(r.text), gitDates(vault, note))
-    const name = noteKey(path.posix.basename(note))
-    const slug = slugs.get(note)
-    // an alias equal to the page's own slug (case-insensitive filesystems too) would overwrite the page
-    const old = [noteKey(note), name].filter((a) => a.replace(/ /g, "-").toLowerCase() !== slug)
-    if (slug) return [note, addAlias(addTitle(text, name), old, true)]
-    return [note, flat(note) === note ? text : addAlias(text, [noteKey(note)])]
+    if (slugs.get(note))
+      return [
+        note,
+        addAlias(addTitle(text, noteKey(path.posix.basename(note))), redirects(note), true),
+      ]
+    return [note, flat(note) === note ? text : addAlias(text, redirects(note))]
   })
 
   if (dryRun) {
