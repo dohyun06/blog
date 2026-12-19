@@ -1,4 +1,6 @@
 import remarkGfm from "remark-gfm"
+import remarkCjkFriendly from "remark-cjk-friendly"
+import remarkCjkFriendlyGfmStrikethrough from "remark-cjk-friendly-gfm-strikethrough"
 import smartypants from "remark-smartypants"
 import { QuartzTransformerPlugin } from "../types"
 import rehypeSlug from "rehype-slug"
@@ -19,7 +21,9 @@ export const GitHubFlavoredMarkdown: QuartzTransformerPlugin<Partial<Options>> =
   return {
     name: "GitHubFlavoredMarkdown",
     markdownPlugins() {
-      return opts.enableSmartyPants ? [remarkGfm, smartypants] : [remarkGfm]
+      // Lets **"..."**를 close like Obsidian does; the CJK plugins must come after remark-gfm
+      const gfm = [remarkGfm, remarkCjkFriendly, remarkCjkFriendlyGfmStrikethrough]
+      return opts.enableSmartyPants ? [...gfm, smartypants] : gfm
     },
     htmlPlugins() {
       if (opts.linkHeadings) {
