@@ -219,7 +219,7 @@ test("collect takes dates from the first and last commit", () => {
   )
 })
 
-test("the blog property publishes a note and replaces its tags", () => {
+test("the blog property replaces a post's tags but does not publish on its own", () => {
   const note = [
     "---",
     "created: 2026-10-01T13:51",
@@ -237,8 +237,10 @@ test("the blog property publishes a note and replaces its tags", () => {
     "",
   ].join("\n")
   const out = (text) => applyBlogTags(text).replace(/\n---\n[\s\S]*$/, "")
-  assert.ok(isBlog(note))
-  assert.ok(isBlog("---\nblog:\n---\nno tags yet"))
+  // only the blog tag publishes; the property alone does not
+  assert.ok(!isBlog(note))
+  assert.ok(!isBlog("---\nblog:\n---\nno tags yet"))
+  assert.ok(isBlog("---\ntags: [blog]\nblog: [a]\n---\nhi"))
   // `blog` is kept so Quartz skips inline tags in the body
   assert.equal(
     applyBlogTags(note),

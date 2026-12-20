@@ -74,7 +74,6 @@ const quartzSlug = (p) =>
 export function isBlog(text) {
   const [fm, body] = splitFrontmatter(text)
   const data = frontmatterData(fm)
-  if (blogOn(data)) return true
   if ([data.tags ?? []].flat().some(isBlogTag)) return true
   // text nodes only, so tags inside any code (fenced, indented, inline, nested in quotes or lists) never count
   let found = false
