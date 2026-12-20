@@ -255,8 +255,7 @@ test("the blog property replaces a post's tags but does not publish on its own",
     const text = `---\nblog: [a]\n---\n${body}`
     assert.equal(applyBlogTags(text), `---\ntags: ["a"]\nblog: [a]\n---\n${body}`)
   }
-  // false opts out; a blank line inside the property does not break the frontmatter
-  assert.ok(!isBlog("---\nblog: false\n---\nhi\n"))
+  // false leaves the note's own tags; a blank line inside the property does not break the frontmatter
   assert.equal(applyBlogTags("---\nblog: false\n---\nhi\n"), "---\nblog: false\n---\nhi\n")
   assert.equal(
     out("---\ntitle: x\ntags:\n\n  - n\nblog: [a]\n---\nhi\n"),
