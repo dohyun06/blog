@@ -22,6 +22,7 @@ $phone: "(max-width: 520px)";
 
 :root {
   --surface: #f5f5f4;
+  --code-inline: var(--surface);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --tint: rgb(47 69 255 / 0.045);
   --spot: rgb(47 69 255 / 0.09);
@@ -35,6 +36,8 @@ $phone: "(max-width: 520px)";
 }
 :root[saved-theme="dark"] {
   --surface: #111114;
+  // inline code has no border, and the surface is barely off the dark background
+  --code-inline: var(--lightgray);
   --tint: rgb(142 166 255 / 0.05);
   --spot: rgb(142 166 255 / 0.09);
   --wash-a: rgb(124 156 255 / 0.1);
@@ -879,7 +882,7 @@ a {
   & :not(pre) > code {
     padding: 0.12em 0.4em;
     border-radius: 5px;
-    background: var(--surface);
+    background: var(--code-inline);
     color: var(--dark);
     font-size: 0.86em;
   }
