@@ -96,6 +96,18 @@ export const seriesPosts = (allFiles: QuartzPluginData[], series: string) =>
     // not reverse(): posts of the same date must keep their path order
     .sort((a, b) => created(a) - created(b))
 
+// previous and next post: the series neighbour if there is one, otherwise by date outside the series
+export function neighbours(allFiles: QuartzPluginData[], file: QuartzPluginData) {
+  const series = seriesOf(file)
+  const isFile = (p: QuartzPluginData) => p.slug === file.slug
+  const posts = sortedPosts(allFiles).filter((p) => isFile(p) || !series || seriesOf(p) !== series)
+  const i = posts.findIndex(isFile)
+  if (i < 0) return null
+  const parts = series ? seriesPosts(allFiles, series) : []
+  const n = parts.findIndex(isFile)
+  return { prev: parts[n - 1] ?? posts[i + 1], next: parts[n + 1] ?? posts[i - 1] }
+}
+
 export function Badge({ n, color, ink }: { n: number; color: string; ink: string }) {
   return (
     <span class="line-badge" style={`--line:${color};color:${ink}`}>

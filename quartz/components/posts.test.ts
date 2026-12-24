@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert"
 import { QuartzPluginData } from "../plugins/vfile"
 import { coerceCategories } from "../plugins/transformers/frontmatter"
-import { categoryTabs, lineNumbers, segments, seriesPosts } from "./posts"
+import { categoryTabs, lineNumbers, neighbours, segments, seriesPosts } from "./posts"
 
 const post = (slug: string, tags: string[], category?: string[]) =>
   ({ slug, frontmatter: { title: slug, tags, category } }) as unknown as QuartzPluginData
@@ -84,4 +84,30 @@ test("a series lists its posts oldest first", () => {
     seriesPosts(posts, "S").map((p) => p.slug),
     ["a", "b", "c", "d"],
   )
+})
+
+test("previous and next stay inside a series and fall back to dates at its ends", () => {
+  const dated = (slug: string, day: number, series?: string) =>
+    ({
+      slug,
+      frontmatter: { title: slug, series },
+      dates: { created: new Date(2026, 0, day) },
+    }) as unknown as QuartzPluginData
+  const posts = [
+    dated("old", 1),
+    dated("s1", 2, "S"),
+    dated("between", 3),
+    dated("s2", 4, "S"),
+    dated("s3", 4, "S"),
+    dated("new", 5),
+  ]
+  const around = (slug: string) => {
+    const near = neighbours(posts, posts.find((p) => p.slug === slug)!)!
+    return [near.prev?.slug, near.next?.slug]
+  }
+  assert.deepStrictEqual(around("s1"), ["old", "s2"])
+  assert.deepStrictEqual(around("s2"), ["s1", "s3"])
+  assert.deepStrictEqual(around("s3"), ["s2", "new"])
+  assert.deepStrictEqual(around("between"), ["s1", "s3"])
+  assert.deepStrictEqual(around("old"), [undefined, "s1"])
 })
