@@ -1,6 +1,6 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { resolveRelative } from "../util/path"
-import { seriesOf, seriesPosts, seriesTitle } from "./posts"
+import { seriesOf, seriesPosts } from "./posts"
 
 const Series: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) => {
   const series = seriesOf(fileData)
@@ -18,7 +18,7 @@ const Series: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) =
       </p>
       <ol>
         {posts.map((p, n) => {
-          const title = seriesTitle(p.frontmatter!.title, series)
+          const title = p.frontmatter!.title
           return (
             <li>
               {n === i ? (
