@@ -1,5 +1,5 @@
 import { QuartzPluginData } from "../plugins/vfile"
-import { FullSlug, resolveRelative } from "../util/path"
+import { FullSlug, getAllSegmentPrefixes, resolveRelative } from "../util/path"
 
 // Seoul metro lines 1-9 and the numeral colour that stays readable on each (DESIGN.md)
 const COLORS = [
@@ -65,6 +65,25 @@ export const sortedPosts = (allFiles: QuartzPluginData[]) =>
     .filter((f) => f.frontmatter && !/(^|\/)index$/.test(f.slug!) && !f.slug!.startsWith("tags/"))
     .sort((a, b) => created(b) - created(a))
 
+// a post's categories with all their ancestors, each once
+export const categoryPaths = (f: QuartzPluginData) => [
+  ...new Set((f.frontmatter?.category ?? []).flatMap(getAllSegmentPrefixes)),
+]
+
+// categories one level below `parent` (top level without it) with post counts, biggest first
+export function categoryTabs(posts: QuartzPluginData[], parent?: string) {
+  const prefix = parent ? `${parent}/` : ""
+  const counts = new Map<string, number>()
+  for (const path of posts.flatMap(categoryPaths))
+    if (path.startsWith(prefix) && !path.slice(prefix.length).includes("/"))
+      counts.set(path, (counts.get(path) ?? 0) + 1)
+  return [...counts]
+    .map(([path, count]) => ({ path, name: path.slice(prefix.length), count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+export const categoryTitle = (path: string) => path.replaceAll("/", " / ")
+
 export function Badge({ n, color, ink }: { n: number; color: string; ink: string }) {
   return (
     <span class="line-badge" style={`--line:${color};color:${ink}`}>
@@ -73,16 +92,23 @@ export function Badge({ n, color, ink }: { n: number; color: string; ink: string
   )
 }
 
-export function LineTags({ slug, tags, lines }: { slug: FullSlug; tags?: string[]; lines: Lines }) {
-  const items = segments(tags, lines)
-  if (items.length === 0) return null
+// categories first, then tags
+export function LineTags(props: { slug: FullSlug; file: QuartzPluginData; lines: Lines }) {
+  const { slug, file, lines } = props
+  const categories = file.frontmatter?.category ?? []
+  const items = segments(file.frontmatter?.tags, lines)
+  if (categories.length + items.length === 0) return null
   return (
     <ul class="line-tags">
+      {categories.map((c) => (
+        <li class="category">
+          <a href={resolveRelative(slug, `categories/${c}` as FullSlug)}>{categoryTitle(c)}</a>
+        </li>
+      ))}
       {items.map((s) => (
         <li>
           <a class="tag-link" href={resolveRelative(slug, `tags/${s.tag}` as FullSlug)}>
-            <Badge {...s} />
-            {s.name}
+            <Badge {...s} />#{s.name}
           </a>
         </li>
       ))}

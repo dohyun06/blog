@@ -5,9 +5,10 @@ import BodyConstructor from "../../components/Body"
 import { pageResources, renderPage } from "../../components/renderPage"
 import { ProcessedContent, QuartzPluginData, defaultProcessedContent } from "../vfile"
 import { FullPageLayout } from "../../cfg"
-import { FullSlug, getAllSegmentPrefixes, joinSegments, pathToRoot } from "../../util/path"
+import { FullSlug, getAllSegmentPrefixes, pathToRoot } from "../../util/path"
 import { defaultListPageLayout, sharedPageComponents } from "../../../quartz.layout"
 import { TagContent } from "../../components"
+import { categoryPaths, categoryTitle } from "../../components/posts"
 import { write } from "./helpers"
 import { i18n, TRANSLATIONS } from "../../i18n"
 import { BuildCtx } from "../../util/ctx"
@@ -17,60 +18,55 @@ interface TagPageOptions extends FullPageLayout {
   sort?: (f1: QuartzPluginData, f2: QuartzPluginData) => number
 }
 
+// tag and category pages a file is listed on
+const listSlugs = (data: QuartzPluginData) =>
+  [
+    ...(data.frontmatter?.tags ?? []).flatMap(getAllSegmentPrefixes).map((t) => `tags/${t}`),
+    ...categoryPaths(data).map((c) => `categories/${c}`),
+  ] as FullSlug[]
+
 function computeTagInfo(
   allFiles: QuartzPluginData[],
   content: ProcessedContent[],
   locale: keyof typeof TRANSLATIONS,
-): [Set<string>, Record<string, ProcessedContent>] {
-  const tags: Set<string> = new Set(
-    allFiles.flatMap((data) => data.frontmatter?.tags ?? []).flatMap(getAllSegmentPrefixes),
-  )
+): Record<FullSlug, ProcessedContent> {
+  const slugs = new Set([...allFiles.flatMap(listSlugs), "tags/index" as FullSlug])
 
-  // add base tag
-  tags.add("index")
-
-  const tagDescriptions: Record<string, ProcessedContent> = Object.fromEntries(
-    [...tags].map((tag) => {
-      const title =
-        tag === "index"
+  const descriptions: Record<FullSlug, ProcessedContent> = Object.fromEntries(
+    [...slugs].map((slug) => {
+      const name = slug.slice(slug.indexOf("/") + 1)
+      const title = slug.startsWith("categories/")
+        ? categoryTitle(name)
+        : slug === "tags/index"
           ? i18n(locale).pages.tagContent.tagIndex
-          : `${i18n(locale).pages.tagContent.tag}: ${tag}`
-      return [
-        tag,
-        defaultProcessedContent({
-          slug: joinSegments("tags", tag) as FullSlug,
-          frontmatter: { title, tags: [] },
-        }),
-      ]
+          : `${i18n(locale).pages.tagContent.tag}: ${name}`
+      return [slug, defaultProcessedContent({ slug, frontmatter: { title, tags: [] } })]
     }),
   )
 
   // Update with actual content if available
   for (const [tree, file] of content) {
     const slug = file.data.slug!
-    if (slug.startsWith("tags/")) {
+    if (slug.startsWith("tags/") && slugs.has(slug)) {
       const tag = slug.slice("tags/".length)
-      if (tags.has(tag)) {
-        tagDescriptions[tag] = [tree, file]
-        if (file.data.frontmatter?.title === tag) {
-          file.data.frontmatter.title = `${i18n(locale).pages.tagContent.tag}: ${tag}`
-        }
+      descriptions[slug] = [tree, file]
+      if (file.data.frontmatter?.title === tag) {
+        file.data.frontmatter.title = `${i18n(locale).pages.tagContent.tag}: ${tag}`
       }
     }
   }
 
-  return [tags, tagDescriptions]
+  return descriptions
 }
 
 async function processTagPage(
   ctx: BuildCtx,
-  tag: string,
+  slug: FullSlug,
   tagContent: ProcessedContent,
   allFiles: QuartzPluginData[],
   opts: FullPageLayout,
   resources: StaticResources,
 ) {
-  const slug = joinSegments("tags", tag) as FullSlug
   const [tree, file] = tagContent
   const cfg = ctx.cfg.configuration
   const externalResources = pageResources(pathToRoot(slug), resources)
@@ -124,44 +120,42 @@ export const TagPage: QuartzEmitterPlugin<Partial<TagPageOptions>> = (userOpts) 
     async *emit(ctx, content, resources) {
       const allFiles = content.map((c) => c[1].data)
       const cfg = ctx.cfg.configuration
-      const [tags, tagDescriptions] = computeTagInfo(allFiles, content, cfg.locale)
+      const descriptions = computeTagInfo(allFiles, content, cfg.locale)
 
-      for (const tag of tags) {
-        yield processTagPage(ctx, tag, tagDescriptions[tag], allFiles, opts, resources)
+      for (const slug of Object.keys(descriptions) as FullSlug[]) {
+        yield processTagPage(ctx, slug, descriptions[slug], allFiles, opts, resources)
       }
     },
     async *partialEmit(ctx, content, resources, changeEvents) {
       const allFiles = content.map((c) => c[1].data)
       const cfg = ctx.cfg.configuration
 
-      // Find all tags that need to be updated based on changed files
-      const affectedTags: Set<string> = new Set()
+      // Find all tag and category pages that need to be updated based on changed files
+      const affectedSlugs: Set<FullSlug> = new Set()
       for (const changeEvent of changeEvents) {
         if (!changeEvent.file) continue
         const slug = changeEvent.file.data.slug!
 
         // If it's a tag page itself that changed
         if (slug.startsWith("tags/")) {
-          const tag = slug.slice("tags/".length)
-          affectedTags.add(tag)
+          affectedSlugs.add(slug)
         }
 
-        // If a file with tags changed, we need to update those tag pages
-        const fileTags = changeEvent.file.data.frontmatter?.tags ?? []
-        fileTags.flatMap(getAllSegmentPrefixes).forEach((tag) => affectedTags.add(tag))
+        // If a file with tags or categories changed, we need to update those pages
+        listSlugs(changeEvent.file.data).forEach((s) => affectedSlugs.add(s))
 
         // Always update the index tag page if any file changes
-        affectedTags.add("index")
+        affectedSlugs.add("tags/index" as FullSlug)
       }
 
-      // If there are affected tags, rebuild their pages
-      if (affectedTags.size > 0) {
+      // If there are affected pages, rebuild their pages
+      if (affectedSlugs.size > 0) {
         // We still need to compute all tags because tag pages show all tags
-        const [_tags, tagDescriptions] = computeTagInfo(allFiles, content, cfg.locale)
+        const descriptions = computeTagInfo(allFiles, content, cfg.locale)
 
-        for (const tag of affectedTags) {
-          if (tagDescriptions[tag]) {
-            yield processTagPage(ctx, tag, tagDescriptions[tag], allFiles, opts, resources)
+        for (const slug of affectedSlugs) {
+          if (descriptions[slug]) {
+            yield processTagPage(ctx, slug, descriptions[slug], allFiles, opts, resources)
           }
         }
       }

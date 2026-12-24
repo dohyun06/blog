@@ -261,6 +261,11 @@ test("the blog property replaces a post's tags but does not publish on its own",
     out("---\ntitle: x\ntags:\n\n  - n\nblog: [a]\n---\nhi\n"),
     '---\ntags: ["a"]\ntitle: x\nblog: [a]',
   )
+  // the category is separate from both and passes through untouched
+  assert.equal(
+    out("---\ntags: [blog]\ncategory:\n  - Develop/Backend\n  - Guitar\nblog: [a]\n---\nhi\n"),
+    '---\ntags: ["a"]\ncategory:\n  - Develop/Backend\n  - Guitar\nblog: [a]',
+  )
   // notes without the property are left alone
   const legacy = "---\ntags: [x]\n---\nhi\n# Tags\n#x\n"
   assert.equal(applyBlogTags(legacy), legacy)

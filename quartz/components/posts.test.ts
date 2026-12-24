@@ -1,10 +1,10 @@
 import test from "node:test"
 import assert from "node:assert"
 import { QuartzPluginData } from "../plugins/vfile"
-import { lineNumbers, segments } from "./posts"
+import { categoryTabs, lineNumbers, segments } from "./posts"
 
-const post = (slug: string, tags: string[]) =>
-  ({ slug, frontmatter: { title: slug, tags } }) as unknown as QuartzPluginData
+const post = (slug: string, tags: string[], category?: string[]) =>
+  ({ slug, frontmatter: { title: slug, tags, category } }) as unknown as QuartzPluginData
 
 test("every tag gets its own line number", () => {
   const lines = lineNumbers([
@@ -31,4 +31,27 @@ test("colours repeat past line 9 while numbers stay unique", () => {
   const [one] = segments(["Develop"], lines)
   assert.strictEqual(ten.n, 10)
   assert.strictEqual(ten.color, one.color)
+})
+
+test("category tabs count a post once per category, biggest first then by name", () => {
+  const posts = [
+    post("a", [], ["Develop/Backend", "Develop/Frontend"]),
+    post("b", [], ["Develop/Backend/Search"]),
+    post("c", [], ["Develop"]),
+    post("d", [], ["Guitar"]),
+    post("e", [], ["Art"]),
+    post("f", ["Develop"]),
+  ]
+  const counts = (parent?: string) => categoryTabs(posts, parent).map((t) => [t.name, t.count])
+  assert.deepStrictEqual(counts(), [
+    ["Develop", 3],
+    ["Art", 1],
+    ["Guitar", 1],
+  ])
+  assert.deepStrictEqual(counts("Develop"), [
+    ["Backend", 2],
+    ["Frontend", 1],
+  ])
+  assert.strictEqual(categoryTabs(posts, "Develop")[0].path, "Develop/Backend")
+  assert.deepStrictEqual(counts("Guitar"), [])
 })

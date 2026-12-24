@@ -5,7 +5,7 @@ const fmt = (d: Date, withYear: boolean) =>
   `${withYear ? `${d.getFullYear()}년 ` : ""}${d.getMonth() + 1}월 ${d.getDate()}일`
 
 const PostTags: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) => (
-  <LineTags slug={fileData.slug!} tags={fileData.frontmatter?.tags} lines={lineNumbers(allFiles)} />
+  <LineTags slug={fileData.slug!} file={fileData} lines={lineNumbers(allFiles)} />
 )
 
 // "2026년 10월 1일 작성"

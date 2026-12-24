@@ -1,5 +1,5 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "../types"
-import { FullSlug, getAllSegmentPrefixes, resolveRelative, simplifySlug } from "../../util/path"
+import { FullSlug, getAllSegmentPrefixes, resolveRelative } from "../../util/path"
 import PostListConstructor from "../PostList"
 import { Badge, lineNumbers, segments, sortedPosts } from "../posts"
 
@@ -10,12 +10,11 @@ export default (() => {
     const { fileData, allFiles } = props
     const slug = fileData.slug!
 
-    if (!(slug.startsWith("tags/") || slug === "tags")) {
+    if (!/^(tags|categories)\//.test(slug)) {
       throw new Error(`Component "TagContent" tried to render a non-tag page: ${slug}`)
     }
 
-    const tag = simplifySlug(slug.slice("tags/".length) as FullSlug)
-    if (tag === "/") {
+    if (slug === "tags/index") {
       // index of lines: each tag with its post count and latest post
       const posts = sortedPosts(allFiles)
       const numbers = lineNumbers(allFiles)
@@ -61,7 +60,7 @@ export default (() => {
       )
     }
 
-    // a single tag looks like the home page with its tab selected
+    // a single tag or category looks like the home page, filtered
     return <PostList {...props} />
   }
 

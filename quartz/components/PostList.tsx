@@ -1,23 +1,43 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
 import { FullSlug, getAllSegmentPrefixes, pathToRoot, resolveRelative } from "../util/path"
-import { Badge, LineTags, lineNumbers, segments, sortedPosts } from "./posts"
+import { LineTags, categoryPaths, categoryTabs, lineNumbers, sortedPosts } from "./posts"
 
-// home and single-tag pages: tag tabs, then posts grouped by year on a route line
+type TabProps = { href: string; name: string; count: number; active: boolean; current: boolean }
+const Tab = ({ href, name, count, active, current }: TabProps) => (
+  <a class={active ? "active" : undefined} aria-current={current ? "page" : undefined} href={href}>
+    {name}
+    <span class="count">{count}</span>
+  </a>
+)
+
+// home, category and single-tag pages: category tabs, then posts grouped by year on a route line
 const PostList: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps) => {
   const slug = fileData.slug!
-  const active = slug.startsWith("tags/") ? slug.slice("tags/".length) : undefined
+  const tag = slug.startsWith("tags/") ? slug.slice("tags/".length) : undefined
+  const category = slug.startsWith("categories/") ? slug.slice("categories/".length) : undefined
+  const top = category?.split("/")[0]
   const posts = sortedPosts(allFiles)
   const lines = lineNumbers(allFiles)
-  const shown = active
-    ? posts.filter((p) =>
-        (p.frontmatter?.tags ?? []).flatMap(getAllSegmentPrefixes).includes(active),
-      )
-    : posts
+  const inCategory = (path: string) => posts.filter((p) => categoryPaths(p).includes(path))
+  const shown = category
+    ? inCategory(category)
+    : tag
+      ? posts.filter((p) =>
+          (p.frontmatter?.tags ?? []).flatMap(getAllSegmentPrefixes).includes(tag),
+        )
+      : posts
 
-  const tabs = new Map<string, ReturnType<typeof segments>[number] & { count: number }>()
-  for (const p of posts)
-    for (const s of segments(p.frontmatter?.tags, lines))
-      tabs.set(s.tag, { ...s, count: (tabs.get(s.tag)?.count ?? 0) + 1 })
+  const tabs = categoryTabs(posts)
+  const subTabs = top ? categoryTabs(posts, top) : []
+  const categoryTab = ({ path, name, count }: (typeof tabs)[number]) => (
+    <Tab
+      href={resolveRelative(slug, `categories/${path}` as FullSlug)}
+      name={name}
+      count={count}
+      active={`${category}/`.startsWith(`${path}/`)}
+      current={category === path}
+    />
+  )
 
   const years = new Map<number, typeof posts>()
   for (const p of shown) {
@@ -27,23 +47,30 @@ const PostList: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps)
 
   return (
     <div class="post-list">
-      <nav class="tag-tabs" aria-label="태그">
-        <a class={active ? undefined : "active"} href={`${pathToRoot(slug)}/`}>
-          전체<span class="count">{posts.length}</span>
-        </a>
-        {[...tabs.values()]
-          .sort((a, b) => a.n - b.n || a.name.localeCompare(b.name))
-          .map((t) => (
-            <a
-              class={t.tag === active ? "tag-link active" : "tag-link"}
-              href={resolveRelative(slug, `tags/${t.tag}` as FullSlug)}
-            >
-              <Badge {...t} />
-              {t.name}
-              <span class="count">{t.count}</span>
-            </a>
-          ))}
-      </nav>
+      {tabs.length > 0 && (
+        <nav class="category-tabs" aria-label="카테고리">
+          <Tab
+            href={`${pathToRoot(slug)}/`}
+            name="전체"
+            count={posts.length}
+            active={!category && !tag}
+            current={!category && !tag}
+          />
+          {tabs.map(categoryTab)}
+        </nav>
+      )}
+      {top && subTabs.length > 0 && (
+        <nav class="category-tabs sub" aria-label={`${top} 하위 카테고리`}>
+          <Tab
+            href={resolveRelative(slug, `categories/${top}` as FullSlug)}
+            name="전체"
+            count={inCategory(top).length}
+            active={category === top}
+            current={category === top}
+          />
+          {subTabs.map(categoryTab)}
+        </nav>
+      )}
       {[...years].map(([year, list]) => (
         <section class="year">
           <h2>{year}</h2>
@@ -63,7 +90,7 @@ const PostList: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps)
                     </a>
                   </h3>
                   {p.description && <p>{p.description}</p>}
-                  <LineTags slug={slug} tags={p.frontmatter?.tags} lines={lines} />
+                  <LineTags slug={slug} file={p} lines={lines} />
                 </li>
               )
             })}

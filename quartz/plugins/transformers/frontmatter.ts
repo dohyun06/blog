@@ -80,6 +80,9 @@ export const FrontMatter: QuartzTransformerPlugin<Partial<Options>> = (userOpts)
             const tags = coerceToArray(coalesceAliases(data, ["tags", "tag"]))
             if (tags) data.tags = [...new Set(tags.map((tag: string) => slugTag(tag)))]
 
+            const category = coerceToArray(data.category)
+            if (category) data.category = [...new Set(category.map(slugTag).filter(Boolean))]
+
             const aliases = coerceToArray(coalesceAliases(data, ["aliases", "alias"]))
             if (aliases) {
               data.aliases = aliases // frontmatter
@@ -138,6 +141,7 @@ declare module "vfile" {
       title: string
     } & Partial<{
         tags: string[]
+        category: string[]
         aliases: string[]
         modified: string
         created: string

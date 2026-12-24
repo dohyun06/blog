@@ -166,7 +166,7 @@ a {
     column-gap: $gap;
     row-gap: 0;
 
-    // home and single-tag pages use the full frame; the year sits in the rail inside the list
+    // home, category and single-tag pages use the full frame; the year sits in the rail inside the list
     &:has(.post-list) {
       grid-template-columns: minmax(0, calc(#{$rail} + #{$gap} + #{$measure}));
       grid-template-areas: "grid-center" "grid-footer";
@@ -481,38 +481,44 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-// the metro line numbers are gone from this design; tags read as plain "Develop / Web"
+// the metro line numbers are gone from this design; categories read as "Develop / Web", tags as "#Web"
 .line-badge {
   display: none;
 }
 
 .line-tags {
+  // darker than muted: at the top of a post this sits on the accent wash and must keep 4.5:1
+  --label: color-mix(in srgb, var(--darkgray) 75%, var(--dark));
   display: flex;
   flex-wrap: wrap;
+  gap: 0 8px;
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--gray);
+  color: var(--label);
   font-size: 13px;
   & li {
     margin: 0;
   }
-  & li + li::before {
-    content: "/";
-    margin: 0 6px;
+  & .category + .category::before {
+    content: "·";
+    margin-right: 8px;
   }
   & a {
-    color: var(--gray);
-    font-weight: 500;
+    color: var(--label);
+    font-weight: 400;
     &:hover {
       color: var(--secondary);
     }
   }
+  & .category a {
+    font-weight: 600;
+  }
 }
 
-// ---------- home and single-tag pages ----------
+// ---------- home, category and single-tag pages ----------
 .post-list {
-  & .tag-tabs {
+  & .category-tabs {
     display: flex;
     gap: 24px;
     margin: 24px 0 0;
@@ -558,8 +564,20 @@ a {
         }
       }
     }
+    &.sub {
+      gap: 20px;
+      margin-top: 14px;
+      border-bottom: 0;
+      & a {
+        padding-bottom: 0;
+        font-size: 13px;
+        &::after {
+          content: none;
+        }
+      }
+    }
     & .count {
-      color: var(--gray);
+      color: var(--darkgray);
       font-size: 12px;
       font-weight: 400;
       font-variant-numeric: tabular-nums;
@@ -673,9 +691,7 @@ a {
       line-height: 1.65;
     }
     // subtle text steps up to muted over the tint + spotlight so it stays above 4.5:1
-    &:hover time,
-    &:hover .line-tags,
-    &:hover .line-tags a:not(:hover) {
+    &:hover time {
       color: var(--darkgray);
     }
   }
