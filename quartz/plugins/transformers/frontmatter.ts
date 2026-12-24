@@ -40,6 +40,15 @@ function coerceToArray(input: string | string[]): string[] | undefined {
     .map((tag: string | number) => tag.toString())
 }
 
+// "Develop / Backend" and "Develop/" are easy to type, so trim each level and drop empty ones
+export function coerceCategories(input: string | string[]): string[] | undefined {
+  const paths = coerceToArray(input)?.map((path) => {
+    const levels = path.split("/").map((level) => level.trim())
+    return slugTag(levels.filter(Boolean).join("/"))
+  })
+  return paths && [...new Set(paths.filter(Boolean))]
+}
+
 function getAliasSlugs(aliases: string[]): FullSlug[] {
   const res: FullSlug[] = []
   for (const alias of aliases) {
@@ -80,8 +89,8 @@ export const FrontMatter: QuartzTransformerPlugin<Partial<Options>> = (userOpts)
             const tags = coerceToArray(coalesceAliases(data, ["tags", "tag"]))
             if (tags) data.tags = [...new Set(tags.map((tag: string) => slugTag(tag)))]
 
-            const category = coerceToArray(data.category)
-            if (category) data.category = [...new Set(category.map(slugTag).filter(Boolean))]
+            const category = coerceCategories(data.category)
+            if (category) data.category = category
 
             const aliases = coerceToArray(coalesceAliases(data, ["aliases", "alias"]))
             if (aliases) {

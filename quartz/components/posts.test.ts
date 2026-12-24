@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert"
 import { QuartzPluginData } from "../plugins/vfile"
+import { coerceCategories } from "../plugins/transformers/frontmatter"
 import { categoryTabs, lineNumbers, segments } from "./posts"
 
 const post = (slug: string, tags: string[], category?: string[]) =>
@@ -54,4 +55,12 @@ test("category tabs count a post once per category, biggest first then by name",
   ])
   assert.strictEqual(categoryTabs(posts, "Develop")[0].path, "Develop/Backend")
   assert.deepStrictEqual(counts("Guitar"), [])
+})
+
+test("loosely typed categories end up on the same path", () => {
+  assert.deepStrictEqual(
+    coerceCategories(["Develop/Backend", "Develop / Backend", "/Develop//Backend/ ", " / "]),
+    ["Develop/Backend"],
+  )
+  assert.deepStrictEqual(coerceCategories("Develop/, Guitar"), ["Develop", "Guitar"])
 })
