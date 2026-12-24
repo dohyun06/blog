@@ -23,6 +23,7 @@ export const defaultContentPageLayout: PageLayout = {
     Component.ConditionalRender({ component: Component.PostTags(), condition: notHome }),
     Component.ArticleTitle(),
     Component.ConditionalRender({ component: Component.PostMeta(), condition: notHome }),
+    Component.Series(),
     Component.ConditionalRender({ component: Component.PostList(), condition: (p) => !notHome(p) }),
   ],
   left: [Component.TableOfContents()],

@@ -26,6 +26,7 @@ import ConditionalRender from "./ConditionalRender"
 import SiteHeader from "./SiteHeader"
 import PostList from "./PostList"
 import PrevNext from "./PrevNext"
+import Series from "./Series"
 import { PostMetaC as PostMeta, PostTagsC as PostTags } from "./PostMeta"
 
 export {
@@ -57,6 +58,7 @@ export {
   SiteHeader,
   PostList,
   PrevNext,
+  Series,
   PostMeta,
   PostTags,
 }

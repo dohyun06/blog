@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert"
 import { QuartzPluginData } from "../plugins/vfile"
 import { coerceCategories } from "../plugins/transformers/frontmatter"
-import { categoryTabs, lineNumbers, segments } from "./posts"
+import { categoryTabs, lineNumbers, segments, seriesPosts, seriesTitle } from "./posts"
 
 const post = (slug: string, tags: string[], category?: string[]) =>
   ({ slug, frontmatter: { title: slug, tags, category } }) as unknown as QuartzPluginData
@@ -63,4 +63,30 @@ test("loosely typed categories end up on the same path", () => {
     ["Develop/Backend"],
   )
   assert.deepStrictEqual(coerceCategories("Develop/, Guitar"), ["Develop", "Guitar"])
+})
+
+test("a series lists its posts oldest first and shortens their titles", () => {
+  const inSeries = (slug: string, day: number, series: unknown) =>
+    ({
+      slug,
+      frontmatter: { title: slug, series },
+      dates: { created: new Date(2026, 0, day) },
+    }) as unknown as QuartzPluginData
+  const posts = [
+    inSeries("b", 2, " S "),
+    inSeries("c", 3, "S"),
+    inSeries("a", 1, "S"),
+    inSeries("other", 1, "T"),
+    inSeries("list", 1, ["S"]),
+  ]
+  assert.deepStrictEqual(
+    seriesPosts(posts, "S").map((p) => p.slug),
+    ["a", "b", "c"],
+  )
+
+  assert.strictEqual(seriesTitle("회고 1 - 속도와 AI", "회고"), "속도와 AI")
+  assert.strictEqual(seriesTitle("회고: 3D 프린터", "회고"), "3D 프린터")
+  assert.strictEqual(seriesTitle("회고 3D 프린터", "회고"), "3D 프린터")
+  for (const full of ["회고 2", "회고록 1", "다른 제목"])
+    assert.strictEqual(seriesTitle(full, "회고"), full)
 })

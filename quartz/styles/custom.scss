@@ -481,6 +481,54 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+// series box between the date and the body
+.post-meta:has(+ .series) {
+  margin-bottom: 24px;
+}
+.series {
+  // same reason as .line-tags: this sits on the accent wash
+  --label: color-mix(in srgb, var(--darkgray) 75%, var(--dark));
+  @include hairline;
+  margin: 0 0 48px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--lightgray);
+  font-size: 15px;
+
+  & p {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin: 0 0 8px;
+  }
+  & p span {
+    flex: none;
+    color: var(--label);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  & ol {
+    margin: 0;
+    padding-left: 1.5em;
+  }
+  & li {
+    margin: 4px 0;
+    color: var(--label);
+    font-variant-numeric: tabular-nums;
+  }
+  & a {
+    color: var(--label);
+    font-weight: 400;
+    &:hover {
+      color: var(--secondary);
+    }
+  }
+  & [aria-current="page"] {
+    color: var(--dark);
+    font-weight: 600;
+  }
+}
+
 // the metro line numbers are gone from this design; categories read as "Develop / Web", tags as "#Web"
 .line-badge {
   display: none;

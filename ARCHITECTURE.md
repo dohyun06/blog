@@ -83,6 +83,7 @@ blog/
 | `tags` | vault 안에서만 쓰는 태그. `blog`가 있으면 게시한다. `blog` 속성이 있는 글에서는 사이트에 나오지 않는다 |
 | `category` | 사이트의 카테고리. `Develop/Backend` 같은 문자열이나 목록이고, 상위 카테고리까지 `/categories/<경로>` 페이지와 목록 탭이 생긴다. collect.mjs는 그대로 넘긴다 |
 | `blog` | 사이트에 보일 태그(`/tags/<태그>`). collect.mjs가 이 값으로 `tags`를 바꾼다 |
+| `series` | 시리즈 이름(문자열 하나). 같은 값을 가진 글이 2편 이상이면 글 상단에 작성일 순 목록이 나온다. collect.mjs는 그대로 넘긴다 |
 
 ### 3.3. 안전장치
 

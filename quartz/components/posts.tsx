@@ -84,6 +84,25 @@ export function categoryTabs(posts: QuartzPluginData[], parent?: string) {
 
 export const categoryTitle = (path: string) => path.replaceAll("/", " / ")
 
+export const seriesOf = (f: QuartzPluginData) => {
+  const series = f.frontmatter?.series
+  return typeof series === "string" ? series.trim() : ""
+}
+
+// posts of a series, oldest first
+export const seriesPosts = (allFiles: QuartzPluginData[], series: string) =>
+  sortedPosts(allFiles)
+    .filter((p) => seriesOf(p) === series)
+    .reverse()
+
+// "Quilleaf 개발 회고 1 - 속도와 AI native" -> "속도와 AI native"
+export function seriesTitle(title: string, series: string) {
+  const rest = title.slice(series.length)
+  // a letter right after the name means a longer word, not the series name
+  if (!title.startsWith(series) || /^\p{L}/u.test(rest)) return title
+  return rest.replace(/^\s*(\d+(?![\p{L}\d]))?[\s\-–—:.·|]*/u, "") || title
+}
+
 export function Badge({ n, color, ink }: { n: number; color: string; ink: string }) {
   return (
     <span class="line-badge" style={`--line:${color};color:${ink}`}>
