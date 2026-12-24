@@ -75,18 +75,19 @@ test("a series lists its posts oldest first and shortens their titles", () => {
   const posts = [
     inSeries("b", 2, " S "),
     inSeries("c", 3, "S"),
+    inSeries("d", 3, "S"),
     inSeries("a", 1, "S"),
     inSeries("other", 1, "T"),
     inSeries("list", 1, ["S"]),
   ]
   assert.deepStrictEqual(
     seriesPosts(posts, "S").map((p) => p.slug),
-    ["a", "b", "c"],
+    ["a", "b", "c", "d"],
   )
 
   assert.strictEqual(seriesTitle("회고 1 - 속도와 AI", "회고"), "속도와 AI")
   assert.strictEqual(seriesTitle("회고: 3D 프린터", "회고"), "3D 프린터")
-  assert.strictEqual(seriesTitle("회고 3D 프린터", "회고"), "3D 프린터")
-  for (const full of ["회고 2", "회고록 1", "다른 제목"])
+  assert.strictEqual(seriesTitle("회고 1) .NET 이전", "회고"), ".NET 이전")
+  for (const full of ["회고 2", "회고록 1", "회고 1.5 - 중간", "회고 2026-01-05 배포", "다른 제목"])
     assert.strictEqual(seriesTitle(full, "회고"), full)
 })

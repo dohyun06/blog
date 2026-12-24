@@ -93,14 +93,13 @@ export const seriesOf = (f: QuartzPluginData) => {
 export const seriesPosts = (allFiles: QuartzPluginData[], series: string) =>
   sortedPosts(allFiles)
     .filter((p) => seriesOf(p) === series)
-    .reverse()
+    // not reverse(): posts of the same date must keep their path order
+    .sort((a, b) => created(a) - created(b))
 
 // "Quilleaf 개발 회고 1 - 속도와 AI native" -> "속도와 AI native"
 export function seriesTitle(title: string, series: string) {
-  const rest = title.slice(series.length)
-  // a letter right after the name means a longer word, not the series name
-  if (!title.startsWith(series) || /^\p{L}/u.test(rest)) return title
-  return rest.replace(/^\s*(\d+(?![\p{L}\d]))?[\s\-–—:.·|]*/u, "") || title
+  if (!title.startsWith(series)) return title
+  return title.slice(series.length).match(/^(?:\s+\d+)?\s*[-–—:.)·|]\s+(\S.*)$/)?.[1] ?? title
 }
 
 export function Badge({ n, color, ink }: { n: number; color: string; ink: string }) {
