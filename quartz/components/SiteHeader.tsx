@@ -11,7 +11,7 @@ const SiteHeader: QuartzComponent = ({ fileData, cfg }: QuartzComponentProps) =>
     <div class="site-header">
       <a class="brand" href={`${root}/`}>
         <span class="ring" aria-hidden="true" />
-        <strong>블로그</strong>
+        <strong>Blog</strong>
       </a>
       <nav>
         <a href={`${root}/`} aria-current={onTags ? undefined : "page"}>
